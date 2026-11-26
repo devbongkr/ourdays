@@ -8,7 +8,7 @@ const out = path.join(root, 'docs'); fs.mkdirSync(path.join(out, 'p'), { recursi
 const secF = path.join(root, '.secret'); if (!fs.existsSync(secF)) fs.writeFileSync(secF, Buffer.from(C.getRandomValues(new Uint8Array(32))).toString('base64url'));
 const pep = fs.readFileSync(secF, 'utf8').trim();
 const salt = C.getRandomValues(new Uint8Array(16)); const iter = 600000;
-const base = await C.subtle.importKey('raw', new TextEncoder().encode(pw + '|' + pep), 'PBKDF2', false, ['deriveKey']);
+const base = await C.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
 const key = await C.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
 async function seal(buf) { const iv = C.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await C.subtle.encrypt({ name: 'AES-GCM', iv }, key, buf)); const o = new Uint8Array(12 + ct.length); o.set(iv); o.set(ct, 12); return o; }
 const data = JSON.parse(fs.readFileSync(path.join(root, 'src/data.json'), 'utf8'));

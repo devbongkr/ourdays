@@ -45,8 +45,7 @@ const URLS = {};
 })();
 window.addEventListener('hashchange', () => { if (/k=/.test(location.hash)) location.reload(); });
 async function derive(pin){
-  const pep = st.get('pep');
-  const base = await crypto.subtle.importKey('raw', enc.encode(pin + '|' + pep), 'PBKDF2', false, ['deriveKey']);
+  const base = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2', salt: ub64(META.salt), iterations: META.iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
 }
 async function open(buf){ const u = new Uint8Array(buf); return crypto.subtle.decrypt({name:'AES-GCM', iv:u.slice(0,12)}, KEY, u.slice(12)); }
@@ -97,7 +96,6 @@ async function tryPin(){
   }
 }
 async function boot(){
-  if (!st.get('pep')) { $('#lockIn').classList.add('hidden'); $('#noInvite').classList.remove('hidden'); return; }
   META = await (await fetch('meta.json', {cache:'no-cache'})).json();
   renderLockMsg();
   $('#pad').addEventListener('click', e => {
@@ -119,6 +117,7 @@ function dateOf(n){ const s = mid(startStr()); s.setDate(s.getDate() + n - 1); r
 const fmt = d => `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
 const wk = d => '일월화수목금토'[d.getDay()];
 const pdate = s => s.replace(/-/g,'.');
+const josa = (w, a, b) => { const c = (w||'').charCodeAt((w||'').length-1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b; };
 const photoDay = p => dayNum(new Date(p.date + 'T12:00:00'));
 const caps = () => st.get('caps', {});
 const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
@@ -225,90 +224,144 @@ function markStory(){
   else { nc.classList.add('hidden'); const f = $('#story .stop'); if (f && !$('#story .stop.open')) f.classList.add('open'); }
 }
 
-/* ================= QUIZ ================= */
+/* ================= QUIZ (fast flow) ================= */
+// 번갈아 맞히기: 짝수 문제는 B가, 홀수 문제는 A가 답함. 입력 → 엔터 → 맞았어? ⭕/❌ → 자동 다음
+function quizWho(i){ return i % 2 === 0 ? 'B' : 'A'; }
 function renderQuiz(){
-  const [a,b] = names(), q = st.get('quiz', {i:0, r:{}}), N = D.quiz.length, box = $('#p-quiz');
+  const [a,b] = names(), q = st.get('quiz', {i:0, r:{}, ans:{}}), N = D.quiz.length, box = $('#p-quiz');
+  q.ans = q.ans || {};
   const sa = Object.values(q.r).filter(x => x==='A').length, sb = Object.values(q.r).filter(x => x==='B').length;
-  const board = `<div class="board"><div class="p ${sa>sb?'lead':''}"><b>${sa}</b><span>${esc(a)}</span></div><span class="vs">vs</span><div class="p ${sb>sa?'lead':''}"><b>${sb}</b><span>${esc(b)}</span></div></div>`;
+  const nm = k => k === 'A' ? a : b;
+  const board = `<div class="board mini-board"><div class="p ${sa>sb?'lead':''}"><b id="scA">${sa}</b><span>${esc(a)}</span></div><div class="dots-run">${D.quiz.map((_,i) => `<i class="${i===q.i?'on':q.r[i]==='N'?'x':q.r[i]?'ok':''}"></i>`).join('')}</div><div class="p ${sb>sa?'lead':''}"><b id="scB">${sb}</b><span>${esc(b)}</span></div></div>`;
   if (q.i >= N) {
-    box.innerHTML = board + `<div class="qbox result"><div class="trophy">${sa===sb?'🤝':'🏆'}</div><h3>${sa===sb ? '무승부!<br>벌칙은 둘 다' : `오늘 밤 벌칙은<br><span class="rose">${esc(sa<sb?a:b)}</span>`}</h3><p>${sa} : ${sb} · 호텔에서 리턴매치</p></div><div class="navrow"><button id="qBack">마지막 문제로</button><button id="qReset">처음부터 다시</button></div>`;
-  } else {
-    const sel = q.r[q.i];
-    box.innerHTML = board + `<div class="qbox"><p class="no">QUESTION ${String(q.i+1).padStart(2,'0')}</p><h3>${esc(D.quiz[q.i])}</h3><span class="big">${q.i+1}</span></div>
-      <div class="who"><button data-w="A" class="${sel==='A'?'sel':''}">${esc(a)}</button><button data-w="N" class="mid ${sel==='N'?'sel':''}">둘 다 땡</button><button data-w="B" class="${sel==='B'?'sel':''}">${esc(b)}</button></div>
-      <div class="steps">${D.quiz.map((_,i) => `<i class="${i===q.i?'on':q.r[i]?'ok':''}"></i>`).join('')}</div>
-      <div class="navrow"><button id="qBack">이전</button><button id="qSkip">${q.i===N-1?'결과 보기':'건너뛰기'}</button></div>`;
-    $$('#p-quiz .who button').forEach(x => x.onclick = () => { $$('#p-quiz .who button').forEach(y => y.classList.toggle('sel', y===x)); q.r[q.i] = x.dataset.w; st.set('quiz', q); setTimeout(() => { q.i++; st.set('quiz', q); renderQuiz(); if (q.i>=N) burst(); }, 280); });
-    $('#qSkip').onclick = () => { q.i++; st.set('quiz', q); renderQuiz(); };
+    const tie = sa === sb, loser = sa < sb ? 'A' : 'B';
+    box.innerHTML = board + `<div class="flow-card result"><div class="trophy">${tie?'🤝':'🏆'}</div><h3>${tie ? '무승부!<br>벌칙은 둘 다' : `오늘 밤 벌칙은<br><span class="rose">${esc(nm(loser))}</span>`}</h3><p>${sa} : ${sb}</p>${tie ? '' : `<button class="pill rose" id="lwIssue">${esc(nm(loser))}에게 소원권 받기</button>`}</div>
+      <div class="recap">${D.quiz.map((t,i) => `<div class="rc ${q.r[i]==='N'?'x':q.r[i]?'ok':''}"><small>Q${i+1} · ${esc(nm(quizWho(i)))}</small><p>${esc(t)}</p><b>${esc(q.ans[i] || '—')}</b></div>`).join('')}</div>
+      <div class="navrow center"><button id="qReset">처음부터 다시</button></div>`;
+    if (!tie) bindLoser(loser, '퀴즈 승자 소원 하나');
+    $('#qReset').onclick = () => { st.set('quiz', {i:0, r:{}, ans:{}}); renderQuiz(); };
+    return;
   }
-  $('#qBack').onclick = () => { q.i = Math.max(0, Math.min(q.i, N) - 1); st.set('quiz', q); renderQuiz(); };
-  const r = $('#qReset'); if (r) r.onclick = () => { if (confirm('퀴즈 점수를 지우고 처음부터 할까요?')) { st.set('quiz', {i:0, r:{}}); renderQuiz(); } };
+  const who = quizWho(q.i), asker = who === 'A' ? 'B' : 'A';
+  box.innerHTML = board + `<div class="flow-card q-card" id="qCard"><p class="q-who"><b>${esc(nm(asker))}</b>${josa(nm(asker),'이','가')} 묻고 <b>${esc(nm(who))}</b>${josa(nm(who),'이','가')} 맞혀요</p><span class="q-no">${String(q.i+1).padStart(2,'0')}</span><h3>${esc(D.quiz[q.i])}</h3>
+     <form class="quick" id="qForm" autocomplete="off"><input id="qIn" maxlength="30" placeholder="${esc(nm(who))}의 답" value="${esc(q.ans[q.i]||'')}" enterkeyhint="done"><button aria-label="입력"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+     <div class="judge hidden" id="judge"><p>${esc(nm(asker))}, 맞았어?</p><div><button class="j-o" data-j="1">맞았어</button><button class="j-x" data-j="0">땡</button></div></div></div>
+    <div class="navrow"><button id="qBack">이전</button><button id="qSkip">말로 하고 넘기기</button></div>`;
+  const inp = $('#qIn');
+  const showJudge = () => { const v = inp.value.trim(); q.ans[q.i] = v; st.set('quiz', q); $('#qForm').classList.add('done'); $('#judge').classList.remove('hidden'); inp.blur(); };
+  $('#qForm').onsubmit = e => { e.preventDefault(); showJudge(); };
+  if (q.ans[q.i]) showJudge(); else setTimeout(() => inp.focus({preventScroll:true}), 50);
+  const next = ok => { q.r[q.i] = ok ? who : 'N'; q.i++; st.set('quiz', q); const c = $('#qCard'); c.classList.add(ok ? 'fly-ok' : 'fly-x'); if (ok) { const el = $('#sc'+who); el.textContent = +el.textContent + 1; el.parentElement.classList.add('pop'); }
+    setTimeout(() => { renderQuiz(); if (q.i >= N) burst(); }, 380); };
+  $$('#judge [data-j]').forEach(x => x.onclick = () => next(x.dataset.j === '1'));
+  $('#qSkip').onclick = () => { $('#judge').classList.remove('hidden'); $('#qForm').classList.add('done'); };
+  $('#qBack').onclick = () => { if (!q.i) return; q.i--; delete q.r[q.i]; st.set('quiz', q); renderQuiz(); };
 }
 
-/* ================= CARDS ================= */
+/* ================= CARDS (fast flow) ================= */
 const allCards = () => D.cards.concat(st.get('myCards', []));
 function renderCards(){
-  const box = $('#p-cards'), c = st.get('cards', {seen:[], cur:null}), all = allCards();
+  const [a,b] = names(), box = $('#p-cards'), c = st.get('cards', {seen:[], cur:null}), all = allCards(), log = st.get('cardLog', {});
   box.innerHTML = `<div class="deck" id="deck"><div class="dcard back2"><div class="face front"></div></div><div class="dcard back1"><div class="face front"></div></div>
-    <div class="dcard" id="top"><div class="face front"><div class="orn">us</div><p>QUESTION CARD</p><small>눌러서 한 장 뽑기</small></div><div class="face backf"><div class="q">“</div><p class="no" id="cNo"></p><h3 id="cQ"></h3></div></div></div>
-    <div class="deck-ft"><button class="pill" id="cNext">다음 카드</button><button class="pill soft" id="cAdd">질문 추가</button></div><p class="deck-left" id="cLeft"></p>`;
+    <div class="dcard" id="top"><div class="face front"><div class="orn">us</div><p>QUESTION CARD</p><small>눌러서 한 장 뽑기</small></div><div class="face backf"><p class="no" id="cNo"></p><h3 id="cQ"></h3></div></div></div>
+    <div class="ans-row hidden" id="ansRow">
+      <form class="quick sm" data-k="A" autocomplete="off"><span>${esc(a)}</span><input maxlength="60" placeholder="한 줄 대답" enterkeyhint="next"><button aria-label="저장"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button></form>
+      <form class="quick sm" data-k="B" autocomplete="off"><span>${esc(b)}</span><input maxlength="60" placeholder="한 줄 대답" enterkeyhint="done"><button aria-label="저장"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button></form>
+    </div>
+    <div class="deck-ft"><button class="pill" id="cNext">다음 카드 →</button><button class="pill soft" id="cAdd">+ 질문</button></div><p class="deck-left" id="cLeft"></p>
+    <button class="link-btn" id="cLog">우리의 대답 모아보기 (${Object.keys(log).length})</button>`;
   const top = $('#top');
-  const left = () => { const l = all.length - c.seen.length; $('#cLeft').textContent = l > 0 ? `남은 카드 ${l}장` : '모든 카드를 봤어요 · 다음을 누르면 다시 섞어요'; };
-  const fill = () => { $('#cNo').textContent = `Q. ${String(c.cur+1).padStart(2,'0')}`; $('#cQ').textContent = all[c.cur]; };
+  const left = () => { const l = all.length - c.seen.length; $('#cLeft').textContent = l > 0 ? `남은 카드 ${l}장 · 카드를 옆으로 밀어도 넘어가요` : '모든 카드를 봤어요 · 다음을 누르면 다시 섞어요'; };
+  const fill = () => { $('#cNo').textContent = `Q. ${String(c.cur+1).padStart(2,'0')}`; $('#cQ').textContent = all[c.cur]; $('#ansRow').classList.remove('hidden'); const L = st.get('cardLog', {})[all[c.cur]] || {}; $$('#ansRow form').forEach(f => { const v = L[f.dataset.k] || ''; f.querySelector('input').value = v; f.classList.toggle('saved', !!v); }); };
   const draw = () => {
     let pool = all.map((_,i) => i).filter(i => !c.seen.includes(i)); if (!pool.length) { c.seen = []; pool = all.map((_,i) => i); }
     const pick = pool[Math.floor(Math.random()*pool.length)];
-    if (top.classList.contains('flip')) { top.classList.add('out'); setTimeout(() => { top.style.transition='none'; top.classList.remove('out','flip'); void top.offsetWidth; top.style.transition=''; c.cur = pick; c.seen.push(pick); st.set('cards', c); fill(); left(); setTimeout(() => top.classList.add('flip'), 60); }, 450); }
+    if (top.classList.contains('flip')) { top.classList.add('out'); setTimeout(() => { top.style.transition = 'none'; top.classList.remove('out','flip'); void top.offsetWidth; top.style.transition = ''; c.cur = pick; c.seen.push(pick); st.set('cards', c); fill(); left(); setTimeout(() => top.classList.add('flip'), 40); }, 380); }
     else { c.cur = pick; c.seen.push(pick); st.set('cards', c); fill(); left(); top.classList.add('flip'); }
   };
   top.onclick = () => { if (!top.classList.contains('flip')) draw(); };
+  let x0 = null; top.addEventListener('touchstart', e => x0 = e.touches[0].clientX, {passive:true}); top.addEventListener('touchend', e => { if (x0 != null && Math.abs(e.changedTouches[0].clientX - x0) > 50 && top.classList.contains('flip')) draw(); x0 = null; });
+  $$('#ansRow form').forEach((f, idx) => f.onsubmit = e => { e.preventDefault(); const v = f.querySelector('input').value.trim(); const L = st.get('cardLog', {}); const k = all[c.cur]; L[k] = L[k] || {}; L[k][f.dataset.k] = v; L[k].t = Date.now(); st.set('cardLog', L); f.classList.toggle('saved', !!v);
+    const nxt = $$('#ansRow form')[idx+1]; if (nxt) nxt.querySelector('input').focus(); else { f.querySelector('input').blur(); setTimeout(draw, 250); } });
   $('#cNext').onclick = draw;
-  $('#cAdd').onclick = () => sheet(`<h3>우리만의 질문</h3><div class="field"><label>질문</label><input id="nq" maxlength="60" placeholder="예: 우리 다음 여행은 어디로?"></div><div class="sheet-acts"><button class="primary" id="nqOk">카드에 넣기</button></div>`, () => { $('#nq').focus(); $('#nqOk').onclick = () => { const v = $('#nq').value.trim(); if (!v) return; const m = st.get('myCards', []); m.push(v); st.set('myCards', m); closeSheet(); toast('카드에 넣었어요'); renderCards(); }; });
+  $('#cAdd').onclick = () => sheet(`<h3>우리만의 질문</h3><form id="nqF" class="quick" autocomplete="off"><input id="nq" maxlength="60" placeholder="예: 우리 다음 여행은 어디로?"><button aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>`, () => { $('#nq').focus(); $('#nqF').onsubmit = e => { e.preventDefault(); const v = $('#nq').value.trim(); if (!v) return; const m = st.get('myCards', []); m.push(v); st.set('myCards', m); closeSheet(); toast('카드에 넣었어요'); renderCards(); }; });
+  $('#cLog').onclick = () => { const L = st.get('cardLog', {}); const ks = Object.keys(L).sort((x,y) => (L[y].t||0) - (L[x].t||0));
+    sheet(`<h3>우리의 대답</h3>${ks.length ? ks.map(k => `<div class="log"><p>${esc(k)}</p>${L[k].A?`<div><small>${esc(a)}</small><b>${esc(L[k].A)}</b></div>`:''}${L[k].B?`<div><small>${esc(b)}</small><b>${esc(L[k].B)}</b></div>`:''}</div>`).join('') : '<p class="fine">아직 남긴 대답이 없어요</p>'}`); };
   if (c.cur != null && all[c.cur]) { fill(); top.classList.add('flip'); }
   left();
 }
 
-/* ================= AWARDS ================= */
+/* ================= AWARDS (fast flow) ================= */
 const norm = s => (s||'').replace(/\s+/g,'').toLowerCase();
 function renderAwards(){
-  const [a,b] = names(), s = st.get('aw', {}), box = $('#p-awards');
-  box.innerHTML = `<p class="bucket-intro">각자 답을 쓰고 가려두세요. 둘 다 가리면 동시에 공개, 같은 답이면 건배.</p>` + D.awards.map((w,i) => {
-    const r = s[i] || {}, ready = r.lockA && r.lockB, open = ready && r.open, same = open && norm(r.A) === norm(r.B);
-    const slot = (k, nm) => open ? `<div class="slot"><small>${esc(nm)}</small><div class="rv">${esc(r[k])}</div></div>`
-      : r['lock'+k] ? `<div class="slot"><small>${esc(nm)}</small><div class="lockd">${ic.lock}가려둠<button class="un" data-un="${k}" data-i="${i}">고치기</button></div></div>`
-      : `<div class="slot"><small>${esc(nm)}</small><textarea data-k="${k}" data-i="${i}" rows="2" placeholder="답 쓰기">${esc(r[k]||'')}</textarea><button class="mini" data-lock="${k}" data-i="${i}">가리기</button></div>`;
-    return `<div class="award"><div class="ah"><span class="medal">${['I','II','III','IV','V','VI'][i]}</span><div><b>${esc(w.t)}</b><span>${esc(w.d)}</span></div></div><div class="two">${slot('A',a)}${slot('B',b)}</div>${ready && !open ? `<button class="reveal" data-open="${i}">동시에 공개</button>` : ''}${open ? `<p class="res">${same ? '🥂 같은 답, 건배!' : '다른 답 · 그 얘기 좀 해봐요'}</p>` : ''}</div>`;
-  }).join('') + `<div class="navrow center"><button id="awReset">어워즈 초기화</button></div>`;
-  const save = f => { const s = st.get('aw', {}); f(s); st.set('aw', s); };
-  $$('#p-awards textarea').forEach(t => t.oninput = () => save(s => { (s[t.dataset.i] = s[t.dataset.i] || {})[t.dataset.k] = t.value; }));
-  $$('#p-awards [data-lock]').forEach(x => x.onclick = () => { const s = st.get('aw', {}), r = s[x.dataset.i] = s[x.dataset.i] || {}; if (!(r[x.dataset.lock]||'').trim()) return toast('답을 먼저 써요'); r['lock'+x.dataset.lock] = true; st.set('aw', s); renderAwards(); });
-  $$('#p-awards [data-un]').forEach(x => x.onclick = () => { save(s => { s[x.dataset.i]['lock'+x.dataset.un] = false; }); renderAwards(); });
-  $$('#p-awards [data-open]').forEach(x => x.onclick = () => { const s = st.get('aw', {}), r = s[x.dataset.open]; r.open = true; st.set('aw', s); if (norm(r.A) === norm(r.B)) burst(); renderAwards(); });
-  $('#awReset').onclick = () => { if (confirm('어워즈 답을 모두 지울까요?')) { st.del('aw'); renderAwards(); } };
-}
-
-/* ================= BUCKET ================= */
-function renderBucket(){
-  const [a,b] = names(), box = $('#p-bucket');
-  const s = st.get('bk', {A:['','','','',''], B:['','','','',''], sA:false, sB:false, open:false, done:{}});
-  if (s.open) {
-    const sec = (k, nm) => `<div class="opened"><h4>${esc(nm)}의 다음 1000일</h4><ul>${s[k].map((x,i) => x.trim() ? `<li data-d="${k}${i}" class="${s.done[k+i]?'on':''}"><i>${ic.check}</i><span>${esc(x)}</span></li>` : '').join('')}</ul></div>`;
-    box.innerHTML = `<p class="bucket-intro">이룬 건 눌러서 체크해요. 다음 기념일에 다시 열어봐요.</p>${sec('A',a)}${sec('B',b)}<button class="pill soft wide" id="bkCopy">텍스트로 복사해서 간직하기</button>`;
-    $$('#p-bucket [data-d]').forEach(l => l.onclick = () => { s.done[l.dataset.d] = !s.done[l.dataset.d]; st.set('bk', s); l.classList.toggle('on'); });
-    $('#bkCopy').onclick = async () => { const t = `우리의 다음 1000일 (${fmt(new Date())})\n\n[${a}]\n${s.A.filter(x=>x.trim()).map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n[${b}]\n${s.B.filter(x=>x.trim()).map((x,i)=>`${i+1}. ${x}`).join('\n')}`; try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch(e) { prompt('복사해서 간직해요', t); } };
+  const [a,b] = names(), box = $('#p-awards'), s = st.get('aw', {}), N = D.awards.length;
+  let i = st.get('awI', 0);
+  const nm = k => k === 'A' ? a : b;
+  if (i >= N) {
+    const same = D.awards.filter((_,k) => s[k] && norm(s[k].A) === norm(s[k].B)).length;
+    box.innerHTML = `<div class="flow-card result"><div class="trophy">🥂</div><h3>1000일 어워즈</h3><p>${N}개 부문 중 ${same}개 같은 답</p></div>
+      <div class="recap">${D.awards.map((w,k) => { const r = s[k] || {}; const m = norm(r.A) === norm(r.B) && r.A; return `<div class="rc aw-rc ${m?'ok':''}"><small>${esc(w.t)}</small><div class="two-ans"><span><em>${esc(a)}</em>${esc(r.A||'—')}</span><span><em>${esc(b)}</em>${esc(r.B||'—')}</span></div></div>`; }).join('')}</div>
+      <div class="navrow center"><button id="awReset">처음부터 다시</button></div>`;
+    $('#awReset').onclick = () => { st.del('aw'); st.set('awI', 0); renderAwards(); };
     return;
   }
-  const part = (k, nm) => s['s'+k]
-    ? `<div class="env pop"><div class="wax">${ic.heart}</div><div class="lbl"><b>${esc(nm)}의 봉투</b><span>봉인됨 · 밤에 같이 열어요</span></div></div>`
-    : `<div class="paper-note"><h4>${esc(nm)}의 다섯 가지</h4><ol>${s[k].map((x,i) => `<li><input data-k="${k}" data-i="${i}" value="${esc(x)}" maxlength="40" autocomplete="off"></li>`).join('')}</ol><button class="seal-btn" data-seal="${k}">봉투에 넣고 봉인</button></div>`;
-  box.innerHTML = `<p class="bucket-intro">카페에서 각자 몰래 다섯 개. 봉인하면 상대는 볼 수 없어요. 밤에 케이크 앞에서 같이 열어요.</p>${part('A',a)}${part('B',b)}${s.sA && s.sB ? `<button class="open-btn" id="bkOpen">길게 눌러서 같이 열기</button>` : ''}`;
-  $$('#p-bucket input').forEach(x => x.oninput = () => { s[x.dataset.k][x.dataset.i] = x.value; st.set('bk', s); });
-  $$('#p-bucket [data-seal]').forEach(x => x.onclick = () => { const k = x.dataset.seal; if (!s[k].some(v => v.trim())) return toast('하나 이상 써요'); if (!confirm('봉인하면 열 때까지 볼 수 없어요. 봉인할까요?')) return; s['s'+k] = true; st.set('bk', s); renderBucket(); });
-  const ob = $('#bkOpen');
-  if (ob) { let t; const go1 = () => { ob.textContent = '열리는 중…'; t = setTimeout(() => { s.open = true; st.set('bk', s); burst(); renderBucket(); }, 900); }; const stop = () => { clearTimeout(t); ob.textContent = '길게 눌러서 같이 열기'; };
-    ob.addEventListener('pointerdown', go1); ob.addEventListener('pointerup', stop); ob.addEventListener('pointerleave', stop); }
+  const w = D.awards[i], r = s[i] = s[i] || {};
+  const stage = !r.A ? 'A' : !r.B ? 'B' : 'R';
+  const head = `<div class="aw-steps">${D.awards.map((_,k) => `<i class="${k===i?'on':k<i?'ok':''}"></i>`).join('')}</div>`;
+  if (stage === 'R') {
+    const same = norm(r.A) === norm(r.B);
+    box.innerHTML = head + `<div class="flow-card aw-card reveal-in"><span class="medal big">${['I','II','III','IV','V','VI'][i]}</span><h3>${esc(w.t)}</h3><p class="sub">${esc(w.d)}</p>
+      <div class="reveal2"><div class="rv-l"><small>${esc(a)}</small><b>${esc(r.A)}</b></div><div class="rv-r"><small>${esc(b)}</small><b>${esc(r.B)}</b></div></div>
+      <p class="res">${same ? '같은 답, 건배!' : '다른 답 · 왜 그건지 얘기해요'}</p><button class="pill" id="awNext">${i === N-1 ? '결과 보기' : '다음 부문 →'}</button></div>`;
+    if (same) burst();
+    $('#awNext').onclick = () => { st.set('awI', i+1); renderAwards(); };
+    return;
+  }
+  const other = stage === 'A' ? 'B' : 'A';
+  box.innerHTML = head + `<div class="flow-card aw-card"><span class="medal big">${['I','II','III','IV','V','VI'][i]}</span><h3>${esc(w.t)}</h3><p class="sub">${esc(w.d)}</p>
+    <p class="q-who"><b>${esc(nm(stage))}</b> 차례 · ${esc(nm(other))}${josa(nm(other),'은','는')} 보지 않기</p>
+    <form class="quick" id="awF" autocomplete="off"><input id="awIn" maxlength="30" placeholder="${esc(nm(stage))}의 수상작" enterkeyhint="done"><button aria-label="입력"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form></div>
+    <div class="navrow"><button id="awBack">${i ? '이전 부문' : ''}</button><button id="awSkipAll">결과로</button></div>`;
+  setTimeout(() => $('#awIn').focus({preventScroll:true}), 50);
+  $('#awF').onsubmit = e => { e.preventDefault(); const v = $('#awIn').value.trim(); if (!v) return; r[stage] = v; st.set('aw', s); $('#awIn').blur();
+    if (stage === 'A') { box.querySelector('.flow-card').classList.add('cover-out'); setTimeout(() => { box.innerHTML = head + `<div class="flow-card pass"><p>가렸어요</p><h3>${esc(nm('B'))}에게 넘겨주세요</h3><button class="pill" id="awGo">${esc(nm('B'))}${josa(nm('B'),'이','가')} 받았어</button></div>`; $('#awGo').onclick = renderAwards; }, 260); }
+    else renderAwards(); };
+  $('#awBack').onclick = () => { if (i) { st.set('awI', i-1); renderAwards(); } };
+  $('#awSkipAll').onclick = () => { st.set('awI', N); renderAwards(); };
 }
 
+/* ================= BUCKET (fast flow) ================= */
+function renderBucket(){
+  const [a,b] = names(), box = $('#p-bucket');
+  const s = st.get('bk', {A:[], B:[], sA:false, sB:false, open:false, done:{}});
+  ['A','B'].forEach(k => { s[k] = (s[k]||[]).filter(x => x && x.trim()); });
+  const nm = k => k === 'A' ? a : b;
+  if (s.open) {
+    const sec = k => `<div class="opened"><h4>${esc(nm(k))}의 다음 1000일</h4><ul>${s[k].map((x,i) => `<li data-d="${k}${i}" class="${s.done[k+i]?'on':''}"><i>${ic.check}</i><span>${esc(x)}</span></li>`).join('')}</ul></div>`;
+    box.innerHTML = `<p class="bucket-intro">이룬 건 눌러서 체크해요. 다음 기념일에 다시 열어봐요.</p>${sec('A')}${sec('B')}<button class="pill soft wide" id="bkCopy">텍스트로 복사해서 간직하기</button>`;
+    $$('#p-bucket [data-d]').forEach(l => l.onclick = () => { s.done[l.dataset.d] = !s.done[l.dataset.d]; st.set('bk', s); l.classList.toggle('on'); });
+    $('#bkCopy').onclick = async () => { const t = `우리의 다음 1000일 (${fmt(new Date())})\n\n[${a}]\n${s.A.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n[${b}]\n${s.B.map((x,i)=>`${i+1}. ${x}`).join('\n')}`; try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch(e) { prompt('복사해서 간직해요', t); } };
+    return;
+  }
+  const cur = !s.sA ? 'A' : !s.sB ? 'B' : null;
+  const env = k => `<div class="env sm pop"><div class="wax">${ic.heart}</div><div class="lbl"><b>${esc(nm(k))}의 봉투</b><span>봉인됨</span></div></div>`;
+  if (!cur) {
+    box.innerHTML = `<div class="env-pair">${env('A')}${env('B')}</div><p class="bucket-intro center">밤에 케이크 앞에서 같이 열어요</p><button class="open-btn" id="bkOpen">길게 눌러서 같이 열기</button>`;
+    const ob = $('#bkOpen'); let t; const go1 = () => { ob.classList.add('hold'); ob.textContent = '열리는 중…'; t = setTimeout(() => { s.open = true; st.set('bk', s); burst(); renderBucket(); }, 900); }; const stop = () => { clearTimeout(t); ob.classList.remove('hold'); ob.textContent = '길게 눌러서 같이 열기'; };
+    ob.addEventListener('pointerdown', go1); ob.addEventListener('pointerup', stop); ob.addEventListener('pointerleave', stop);
+    return;
+  }
+  const other = cur === 'A' ? 'B' : 'A', list = s[cur];
+  box.innerHTML = `${s.sA ? `<div class="env-pair one">${env('A')}</div>` : ''}<div class="flow-card bk-card"><p class="q-who"><b>${esc(nm(cur))}</b>의 다음 1000일 · ${esc(nm(other))}${josa(nm(other),'은','는')} 보지 않기</p>
+     <h3>같이 하고 싶은 것 ${list.length}/5</h3>
+     <ul class="chips-list">${list.map((x,i) => `<li><span>${esc(x)}</span><button data-rm="${i}" aria-label="빼기">×</button></li>`).join('')}</ul>
+     ${list.length < 5 ? `<form class="quick" id="bkF" autocomplete="off"><input id="bkIn" maxlength="40" placeholder="${['예: 제주도 한 달 살기','예: 같이 요리 배우기','예: 커플 사진 매년 찍기','예: 둘이 마라톤 10km','마지막 하나!'][list.length]}" enterkeyhint="${list.length===4?'done':'next'}"><button aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>` : ''}
+     <button class="seal-btn" id="bkSeal" ${list.length ? '' : 'disabled'}>봉투에 넣고 봉인</button></div>`;
+  const inp = $('#bkIn'); if (inp) setTimeout(() => inp.focus({preventScroll:true}), 50);
+  const f = $('#bkF'); if (f) f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; list.push(v); st.set('bk', s); renderBucket(); };
+  $$('#p-bucket [data-rm]').forEach(x => x.onclick = () => { list.splice(+x.dataset.rm, 1); st.set('bk', s); renderBucket(); });
+  $('#bkSeal').onclick = () => { if (!list.length) return; s['s'+cur] = true; st.set('bk', s); const c = $('.bk-card'); c.classList.add('seal-out'); setTimeout(renderBucket, 420); toast(`${nm(cur)}의 봉투를 봉인했어요`); };
+}
 
 /* ================= WISH COUPONS ================= */
 const WISH_IDEAS = ['하루 종일 내 편 들어주기','먹고 싶은 거 무조건 사주기','설거지 면제권','30분 어깨 마사지','데이트 코스 내 맘대로','한 번 무조건 용서','사진 100장 찍어주기','드라이브 가고 싶은 곳으로'];
@@ -334,7 +387,7 @@ function renderWish(){
   const own = k => live.filter(w => (w.from==='A'?'B':'A')===k).length;
   $('#wallet').innerHTML = `<div class="wal"><span>${esc(a)} 지갑</span><b>${own('A')}</b><em>장</em></div><div class="wal"><span>${esc(b)} 지갑</span><b>${own('B')}</b><em>장</em></div><div class="wal mute"><span>함께 쓴</span><b>${all.filter(w=>w.used).length}</b><em>장</em></div>`;
   const list = all.map((w,i) => ({w,i})).filter(({w}) => WF==='all' || (WF==='used' ? wishState(w)!=='live' : wishState(w)==='live')).reverse();
-  $('#coupons').innerHTML = list.length ? list.map(({w,i}) => couponHTML(w,i)).join('') : `<div class="empty"><div class="empty-ic">${MOTIF.bucket}</div><b>${WF==='used'?'아직 쓴 소원권이 없어요':'소원권이 비어 있어요'}</b><p>아래 버튼으로 첫 소원권을 만들어 보세요</p></div>`;
+  $('#coupons').innerHTML = list.length ? list.map(({w,i}) => couponHTML(w,i)).join('') : `<div class="empty"><div class="empty-ic">${MOTIF.bucket}</div><b>${WF==='used'?'아직 쓴 소원권이 없어요':'소원권이 비어 있어요'}</b><p>위 버튼으로 첫 소원권을 만들어 보세요</p></div>`;
   $$('#coupons .coupon').forEach(c => c.onclick = () => wishDetail(c.dataset.id));
   $('#wishHome').innerHTML = live.length ? `<div class="wh-row">${live.slice(-2).reverse().map(w => `<button class="wh" data-id="${w.id}"><em>${esc((w.from==='A'?b:a))}의 소원권</em><b>${esc(w.title)}</b></button>`).join('')}</div>` : `<button class="wh empty-wh" id="whNew"><em>아직 소원권이 없어요</em><b>첫 소원권 만들기 +</b></button>`;
   $$('#wishHome .wh[data-id]').forEach(x => x.onclick = () => { go('wish'); wishDetail(x.dataset.id); });
@@ -388,7 +441,7 @@ function intro(){
   const el = $('#intro'); el.classList.remove('hidden');
   const [a,b] = names(); const lv = D.love || ['민교야, 사랑해'];
   $('#eLove').textContent = lv[0];
-  $('#eSub').textContent = `D+${dayNum().toLocaleString()} · ${a}가`;
+  $('#eSub').textContent = `D+${dayNum().toLocaleString()} · ${a}${josa(a,'이가','가')}`;
   photo(st.get('heroSet', D.heroSet)[0], 'f').then(u => { $('#ePhoto').style.backgroundImage = `url(${u})`; });
   start();
   let opened = false, closing = false;
@@ -562,7 +615,7 @@ async function letterRead(id){
   const [a,b] = names(), l = letters().find(x => x.id === id), today = isoToday(); if (!l) return;
   if (l.openAt > today) { const dd = Math.round((mid(l.openAt) - mid(today))/864e5); return toast(`아직이에요 · ${dd}일 뒤에 열려요`); }
   let body = ''; try { body = (await openText(l.body)).body; } catch(e) { body = '(이 편지를 열 수 없어요)'; }
-  sheet(`<div class="paper-letter"><p class="pl-to">To. ${esc(l.from==='A'?b:a)}</p><div class="pl-body">${esc(body).replace(/\n/g,'<br>')}</div><p class="pl-from">${dstr(l.created)}, ${esc(l.from==='A'?a:b)}가</p></div><div class="sheet-acts"><button class="danger" id="lDel">편지 지우기</button></div>`, () => {
+  sheet(`<div class="paper-letter"><p class="pl-to">To. ${esc(l.from==='A'?b:a)}</p><div class="pl-body">${esc(body).replace(/\n/g,'<br>')}</div><p class="pl-from">${dstr(l.created)}, ${esc(l.from==='A'?a:b)}${josa(l.from==='A'?a:b,'이가','가')}</p></div><div class="sheet-acts"><button class="danger" id="lDel">편지 지우기</button></div>`, () => {
     $('#lDel').onclick = () => { if (!confirm('이 편지를 지울까요?')) return; st.set('letters', letters().filter(x => x.id !== id)); const t = st.get('wishDel', []); t.push(id); st.set('wishDel', t); closeSheet(); renderLetters(); };
   });
 }
@@ -626,12 +679,12 @@ $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 function settings(){
   const [a,b] = names();
   sheet(`<h3>설정</h3><div class="field"><label>나</label><input id="s1" value="${esc(a)}" maxlength="10"></div><div class="field"><label>너</label><input id="s2" value="${esc(b)}" maxlength="10"></div><div class="two-f"><div class="field"><label>${esc(a)} 생일</label><input id="b1" placeholder="MM-DD" value="${bdays().A||''}" maxlength="5" inputmode="numeric"></div><div class="field"><label>${esc(b)} 생일</label><input id="b2" placeholder="MM-DD" value="${bdays().B||''}" maxlength="5" inputmode="numeric"></div></div>
-    <div class="sheet-acts"><button class="primary" id="sOk">저장</button><button id="sLock">지금 잠그기</button><button class="danger" id="sReset">게임 기록 초기화</button><button class="danger" id="sForget">이 기기에서 초대 지우기</button></div>
-    <p class="fine">사진과 내용은 암호화되어 있어 초대받은 기기에서 네 자리를 눌러야만 열려요. 10분 넘게 화면을 떠나 있으면 자동으로 잠겨요. 게임 기록은 이 기기에만 저장돼요.</p>`, () => {
+    <div class="sheet-acts"><button class="primary" id="sOk">저장</button><button id="sLock">지금 잠그기</button><button class="danger" id="sReset">게임 기록 초기화</button><button class="danger" id="sForget">이 기기 기록 모두 지우기</button></div>
+    <p class="fine">사진과 내용은 암호화되어 있어 네 자리를 눌러야만 열려요. 3번 틀리면 1시간 동안 잠겨요. 10분 넘게 화면을 떠나 있으면 자동으로 잠겨요. 게임 기록은 이 기기에만 저장돼요.</p>`, () => {
     $('#sOk').onclick = () => { st.set('names', [$('#s1').value.trim() || a, $('#s2').value.trim() || b]); const ok = v => /^\d{2}-\d{2}$/.test(v) ? v : ''; st.set('bdays', {A: ok($('#b1').value.trim()), B: ok($('#b2').value.trim())}); renderEvents(); closeSheet(); renderHome(); renderQuiz(); renderAwards(); renderBucket(); renderWish(); toast('저장했어요'); };
     $('#sLock').onclick = lockNow;
     $('#sReset').onclick = () => { if (confirm('퀴즈·카드·어워즈·버킷리스트·체크 기록을 지울까요?')) { ['quiz','cards','aw','bk','done','prep'].forEach(k => st.del(k)); lockNow(); } };
-    $('#sForget').onclick = () => { if (confirm('이 기기에서 초대를 지우면 초대 링크로 다시 열어야 해요. 지울까요?')) { localStorage.clear(); lockNow(); } };
+    $('#sForget').onclick = () => { if (confirm('이 기기의 기록을 모두 지울까요? (소원권·편지 포함)')) { localStorage.clear(); lockNow(); } };
   });
 }
 })();
