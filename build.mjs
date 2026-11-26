@@ -7,7 +7,7 @@ const root = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, 
 const out = path.join(root, 'docs'); fs.mkdirSync(path.join(out, 'p'), { recursive: true }); for (const f of fs.readdirSync(path.join(out, 'p'))) fs.unlinkSync(path.join(out, 'p', f));
 const secF = path.join(root, '.secret'); if (!fs.existsSync(secF)) fs.writeFileSync(secF, Buffer.from(C.getRandomValues(new Uint8Array(32))).toString('base64url'));
 const pep = fs.readFileSync(secF, 'utf8').trim();
-const salt = C.getRandomValues(new Uint8Array(16)); const iter = 600000;
+const saltF = path.join(root, '.salt'); if (!fs.existsSync(saltF)) fs.writeFileSync(saltF, Buffer.from(C.getRandomValues(new Uint8Array(16))).toString('base64')); const salt = new Uint8Array(Buffer.from(fs.readFileSync(saltF, 'utf8').trim(), 'base64')); const iter = 600000;
 const base = await C.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
 const key = await C.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
 async function seal(buf) { const iv = C.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await C.subtle.encrypt({ name: 'AES-GCM', iv }, key, buf)); const o = new Uint8Array(12 + ct.length); o.set(iv); o.set(ct, 12); return o; }

@@ -37,7 +37,7 @@ const MOTIF = {
   awards:'<svg viewBox="0 0 120 120"><path d="M40 30h40v14a20 20 0 0 1-40 0zM40 36H30a10 10 0 0 0 12 14M80 36h10a10 10 0 0 1-12 14M60 64v14M48 90h24M52 78h16v12H52z"/><path d="m60 38 3 6 6.5 1-4.7 4.6 1.1 6.4-5.9-3.1-5.9 3.1 1.1-6.4-4.7-4.6 6.5-1z" class="fl"/></svg>',
   bucket:'<svg viewBox="0 0 120 120"><path d="M24 40h72v48H24z"/><path d="M24 40l36 28 36-28"/><circle cx="60" cy="68" r="11" class="fl"/><path d="M60 73c-3-2-4.2-4-2.8-5.2.9-.8 2.1-.4 2.8.5.7-.9 1.9-1.3 2.8-.5 1.4 1.2.2 3.2-2.8 5.2z" class="cut"/></svg>'
 };
-let KEY = null, D = null, META = null;
+let KEY = null, D = null, META = null, ROOM_PENDING = null;
 const URLS = {};
 
 /* ================= SECURITY ================= */
@@ -48,8 +48,10 @@ const URLS = {};
 })();
 window.addEventListener('hashchange', () => { if (/k=/.test(location.hash)) location.reload(); });
 async function derive(pin){
-  const base = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2', salt: ub64(META.salt), iterations: META.iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+  const base = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2', salt: ub64(META.salt), iterations: META.iter, hash:'SHA-256'}, base, 512));
+  ROOM_PENDING = b64u(bits.slice(32));
+  return crypto.subtle.importKey('raw', bits.slice(0,32), {name:'AES-GCM'}, false, ['encrypt','decrypt']);
 }
 async function open(buf){ const u = new Uint8Array(buf); return crypto.subtle.decrypt({name:'AES-GCM', iv:u.slice(0,12)}, KEY, u.slice(12)); }
 async function fetchOpen(p){ const r = await fetch(p, {cache:'no-cache', credentials:'omit', referrerPolicy:'no-referrer'}); if (!r.ok) throw new Error(p); return open(await r.arrayBuffer()); }
@@ -136,11 +138,12 @@ const lazy = sel => { $$(sel).forEach(el => { if (!el.classList.contains('ld')) 
 /* ================= START ================= */
 function start(){
   $('#lock').classList.add('hidden'); $('#app').classList.remove('hidden');
-  renderHome(); renderDay(); renderQuiz(); renderCards(); renderAwards(); renderBucket(); renderAlbum(); renderWish(); renderMini(); renderEvents(); renderLetters();
+  renderHome(); renderDay(); renderQuiz(); renderCards(); renderAwards(); renderBucket(); renderAlbum(); renderWish(); renderMini(); renderEvents(); renderLetters(); renderRank();
   $$('#dock button').forEach(b => b.onclick = () => go(b.dataset.t));
   $$('[data-go]').forEach(b => b.onclick = () => { go(b.dataset.go); if (b.dataset.pane) pane(b.dataset.pane); });
   $$('#chips button').forEach(b => b.onclick = () => pane(b.dataset.p));
   $('#btnSettings').onclick = settings;
+  ROOM = ROOM_PENDING; startSync();
   setInterval(() => { renderSpot(); markStory(); }, 60000);
 }
 function go(t){ $$('.tab').forEach(s => s.classList.toggle('on', s.id === 't-'+t)); $$('#dock button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); scrollTo({top:0}); }
@@ -239,7 +242,7 @@ function renderQuiz(){
   const nm = k => k === 'A' ? a : b;
   const board = `<div class="board mini-board"><div class="p ${sa>sb?'lead':''}"><b id="scA">${sa}</b><span>${esc(a)}</span></div><div class="dots-run">${D.quiz.map((_,i) => `<i class="${i===q.i?'on':q.r[i]==='N'?'x':q.r[i]?'ok':''}"></i>`).join('')}</div><div class="p ${sb>sa?'lead':''}"><b id="scB">${sb}</b><span>${esc(b)}</span></div></div>`;
   if (q.i >= N) {
-    const tie = sa === sb, loser = sa < sb ? 'A' : 'B';
+    const tie = sa === sb, loser = sa < sb ? 'A' : 'B'; if (!q.rec) { q.rec = 1; st.set('quiz', q); recordGame('quiz', sa, sb); }
     box.innerHTML = board + `<div class="flow-card result"><div class="trophy">${tie?'🤝':'🏆'}</div><h3>${tie ? '무승부!<br>벌칙은 둘 다' : `오늘 밤 벌칙은<br><span class="rose">${esc(nm(loser))}</span>`}</h3><p>${sa} : ${sb}</p>${tie ? '' : `<button class="pill rose" id="lwIssue">${esc(nm(loser))}에게 소원권 받기</button>`}</div>
       <div class="recap">${D.quiz.map((t,i) => `<div class="rc ${q.r[i]==='N'?'x':q.r[i]?'ok':''}"><small>Q${i+1} · ${esc(nm(quizWho(i)))}</small><p>${esc(t)}</p><b>${esc(q.ans[i] || '—')}</b></div>`).join('')}</div>
       <div class="navrow center"><button id="qReset">처음부터 다시</button></div>`;
@@ -252,11 +255,14 @@ function renderQuiz(){
      <form class="quick" id="qForm" autocomplete="off"><input id="qIn" maxlength="30" placeholder="${esc(nm(who))}의 답" value="${esc(q.ans[q.i]||'')}" enterkeyhint="done"><button aria-label="입력"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
      <div class="judge hidden" id="judge"><p>${esc(nm(asker))}, 맞았어?</p><div><button class="j-o" data-j="1">맞았어</button><button class="j-x" data-j="0">땡</button></div></div></div>
     <div class="navrow"><button id="qBack">이전</button><button id="qSkip">말로 하고 넘기기</button></div>`;
+  const myQ = me(), isAns = myQ === who || window.qProxy, isAsk = myQ === asker || window.qProxy;
   const inp = $('#qIn');
   const showJudge = () => { const v = inp.value.trim(); q.ans[q.i] = v; st.set('quiz', q); $('#qForm').classList.add('done'); $('#judge').classList.remove('hidden'); inp.blur(); };
   $('#qForm').onsubmit = e => { e.preventDefault(); showJudge(); };
-  if (q.ans[q.i]) showJudge(); else setTimeout(() => inp.focus({preventScroll:true}), 50);
-  const next = ok => { q.r[q.i] = ok ? who : 'N'; q.i++; st.set('quiz', q); const c = $('#qCard'); c.classList.add(ok ? 'fly-ok' : 'fly-x'); if (ok) { const el = $('#sc'+who); el.textContent = +el.textContent + 1; el.parentElement.classList.add('pop'); }
+  if (q.ans[q.i]) { showJudge(); if (!isAsk) { $('#judge').innerHTML = `<p>${esc(nm(asker))}${josa(nm(asker),'이','가')} 채점 중…</p><div class="typing"><i></i><i></i><i></i></div>`; } }
+  else if (!isAns) { $('#qForm').outerHTML = `<div class="wait-row"><div class="typing"><i></i><i></i><i></i></div><span>${esc(nm(who))}${josa(nm(who),'이','가')} 답 쓰는 중</span></div><button class="link-btn" id="qProxy">옆에 있으면 여기서 대신 쓰기</button>`; $('#qProxy').onclick = () => { window.qProxy = true; renderQuiz(); }; }
+  else setTimeout(() => inp.focus({preventScroll:true}), 50);
+  const next = ok => { window.qProxy = false; q.r[q.i] = ok ? who : 'N'; q.i++; st.set('quiz', q); const c = $('#qCard'); c.classList.add(ok ? 'fly-ok' : 'fly-x'); if (ok) { const el = $('#sc'+who); el.textContent = +el.textContent + 1; el.parentElement.classList.add('pop'); }
     setTimeout(() => { renderQuiz(); if (q.i >= N) burst(); }, 380); };
   $$('#judge [data-j]').forEach(x => x.onclick = () => next(x.dataset.j === '1'));
   $('#qSkip').onclick = () => { $('#judge').classList.remove('hidden'); $('#qForm').classList.add('done'); };
@@ -324,7 +330,8 @@ function renderCards(){
   let x0 = null; top.addEventListener('touchstart', e => x0 = e.touches[0].clientX, {passive:true}); top.addEventListener('touchend', e => { if (x0 != null && Math.abs(e.changedTouches[0].clientX - x0) > 50 && top.classList.contains('flip')) draw(); x0 = null; });
   $$('#dCats button').forEach(x => x.onclick = () => { c.cat = x.dataset.c; c.mission = null; c.cur = null; save(); renderCards(); });
   $$('#ansRow form').forEach(f => f.onsubmit = e => { e.preventDefault(); if (!c.cur) return; const v = f.querySelector('input').value.trim(); const L = st.get('cardLog', {}); const k = c.cur.q; L[k] = L[k] || {}; L[k][f.dataset.k] = v; L[k].t = Date.now(); st.set('cardLog', L); f.classList.toggle('saved', !!v);
-    const fs2 = $$('#ansRow form'), idx = fs2.indexOf(f), nxt = fs2[idx+1]; if (nxt) nxt.querySelector('input').focus(); else { f.querySelector('input').blur(); setTimeout(() => draw(), 250); } });
+    const fs2 = $$('#ansRow form'), idx = fs2.indexOf(f), nxt = fs2[idx+1]; const both = L[k].A && L[k].B;
+    if (both) { f.querySelector('input').blur(); setTimeout(() => draw(), 350); } else if (nxt && !nxt.querySelector('input').value) nxt.querySelector('input').focus(); else { f.querySelector('input').blur(); toast('상대 대답을 기다려요'); } });
   $$('#ansRow .star').forEach(s => s.onclick = () => { if (!c.cur) return; const k = s.dataset.star, inp = s.parentElement.querySelector('input'), v = inp.value.trim(); if (!v) return toast('대답을 먼저 써요'); let S = st.get('stars', []); const ex = S.findIndex(x => x.q === c.cur.q && x.k === k); if (ex >= 0) { S.splice(ex,1); s.classList.remove('on'); } else { S.push({q:c.cur.q, k, a:v, t:Date.now()}); s.classList.add('on'); toast('명대사로 저장했어요'); } st.set('stars', S); });
   $('#misDone').onclick = () => { c.m++; c.mission = null; save(); burst(); draw(false); };
   $('#misSkip').onclick = () => { c.mission = null; save(); draw(false); };
@@ -355,7 +362,13 @@ function renderAwards(){
     return;
   }
   const w = D.awards[i], r = s[i] = s[i] || {};
-  const stage = !r.A ? 'A' : !r.B ? 'B' : 'R';
+  const mine = me(), oth = other(mine);
+  const stage = !r[mine] ? mine : !r[oth] ? (window.awProxy ? oth : 'W') : 'R';
+  if (stage === 'W') {
+    box.innerHTML = `<div class="aw-steps">${D.awards.map((_,k) => `<i class="${k===i?'on':k<i?'ok':''}"></i>`).join('')}</div><div class="flow-card pass"><span class="medal big">${['I','II','III','IV','V','VI'][i]}</span><p>${esc(w.t)}</p><h3>${esc(nm(oth))}${josa(nm(oth),'이','가')} 쓰는 중…</h3><div class="typing"><i></i><i></i><i></i></div><button class="link-btn" id="awProxy">옆에 있으면 여기서 대신 쓰기</button></div>`;
+    $('#awProxy').onclick = () => { window.awProxy = true; renderAwards(); };
+    return;
+  }
   const head = `<div class="aw-steps">${D.awards.map((_,k) => `<i class="${k===i?'on':k<i?'ok':''}"></i>`).join('')}</div>`;
   if (stage === 'R') {
     const same = norm(r.A) === norm(r.B);
@@ -363,18 +376,17 @@ function renderAwards(){
       <div class="reveal2"><div class="rv-l"><small>${esc(a)}</small><b>${esc(r.A)}</b></div><div class="rv-r"><small>${esc(b)}</small><b>${esc(r.B)}</b></div></div>
       <p class="res">${same ? '같은 답, 건배!' : '다른 답 · 왜 그건지 얘기해요'}</p><button class="pill" id="awNext">${i === N-1 ? '결과 보기' : '다음 부문 →'}</button></div>`;
     if (same) burst();
-    $('#awNext').onclick = () => { st.set('awI', i+1); renderAwards(); };
+    $('#awNext').onclick = () => { window.awProxy = false; st.set('awI', i+1); renderAwards(); };
     return;
   }
-  const other = stage === 'A' ? 'B' : 'A';
+  const otherK = stage === 'A' ? 'B' : 'A';
   box.innerHTML = head + `<div class="flow-card aw-card"><span class="medal big">${['I','II','III','IV','V','VI'][i]}</span><h3>${esc(w.t)}</h3><p class="sub">${esc(w.d)}</p>
-    <p class="q-who"><b>${esc(nm(stage))}</b> 차례 · ${esc(nm(other))}${josa(nm(other),'은','는')} 보지 않기</p>
+    <p class="q-who"><b>${esc(nm(stage))}</b> 차례 · ${esc(nm(otherK))}${josa(nm(otherK),'은','는')} 보지 않기</p>
     <form class="quick" id="awF" autocomplete="off"><input id="awIn" maxlength="30" placeholder="${esc(nm(stage))}의 수상작" enterkeyhint="done"><button aria-label="입력"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form></div>
     <div class="navrow"><button id="awBack">${i ? '이전 부문' : ''}</button><button id="awSkipAll">결과로</button></div>`;
   setTimeout(() => $('#awIn').focus({preventScroll:true}), 50);
   $('#awF').onsubmit = e => { e.preventDefault(); const v = $('#awIn').value.trim(); if (!v) return; r[stage] = v; st.set('aw', s); $('#awIn').blur();
-    if (stage === 'A') { box.querySelector('.flow-card').classList.add('cover-out'); setTimeout(() => { box.innerHTML = head + `<div class="flow-card pass"><p>가렸어요</p><h3>${esc(nm('B'))}에게 넘겨주세요</h3><button class="pill" id="awGo">${esc(nm('B'))}${josa(nm('B'),'이','가')} 받았어</button></div>`; $('#awGo').onclick = renderAwards; }, 260); }
-    else renderAwards(); };
+    window.awProxy = false; renderAwards(); };
   $('#awBack').onclick = () => { if (i) { st.set('awI', i-1); renderAwards(); } };
   $('#awSkipAll').onclick = () => { st.set('awI', N); renderAwards(); };
 }
@@ -454,15 +466,21 @@ function renderBucket(){
     return;
   }
   // 0) 각자 몰래 쓰기
-  const cur = !s.sA ? 'A' : !s.sB ? 'B' : null;
+  const mineB = me(), othB = other(mineB);
+  let cur = !s['s'+mineB] ? mineB : !s['s'+othB] ? (window.bkProxy ? othB : 'W') : null;
+  if (cur === 'W') {
+    box.innerHTML = `<div class="env-pair one">${env(mineB)}</div><div class="flow-card pass"><p>내 봉투는 봉인했어요</p><h3>${esc(nm(othB))}${josa(nm(othB),'이','가')} 쓰는 중…</h3><div class="typing"><i></i><i></i><i></i></div><button class="link-btn" id="bkProxy">옆에 있으면 여기서 대신 쓰기</button></div>`;
+    $('#bkProxy').onclick = () => { window.bkProxy = true; renderBucket(); };
+    return;
+  }
   if (!cur) {
     box.innerHTML = `<div class="env-pair">${env('A')}${env('B')}</div><p class="bucket-intro center">밤에 케이크 앞에서 같이 열어요</p><button class="open-btn" id="bkOpen">길게 눌러서 같이 열기</button>`;
     const ob = $('#bkOpen'); let t; const go1 = () => { ob.classList.add('hold'); ob.textContent = '열리는 중…'; t = setTimeout(() => { s.open = true; s.rev = 0; save(); burst(); renderBucket(); }, 900); }; const stop = () => { clearTimeout(t); ob.classList.remove('hold'); ob.textContent = '길게 눌러서 같이 열기'; };
     ob.addEventListener('pointerdown', go1); ob.addEventListener('pointerup', stop); ob.addEventListener('pointerleave', stop);
     return;
   }
-  const other = cur === 'A' ? 'B' : 'A', list = s[cur], icat = s.icat || '여행';
-  box.innerHTML = `${s.sA ? `<div class="env-pair one">${env('A')}</div>` : ''}<div class="flow-card bk-card"><p class="q-who"><b>${esc(nm(cur))}</b>의 다음 1000일 · ${esc(nm(other))}${josa(nm(other),'은','는')} 보지 않기</p>
+  const otherK = cur === 'A' ? 'B' : 'A', list = s[cur], icat = s.icat || '여행';
+  box.innerHTML = `<div class="flow-card bk-card"><p class="q-who"><b>${esc(nm(cur))}</b>의 다음 1000일 · ${esc(nm(otherK))}${josa(nm(otherK),'은','는')} 보지 않기</p>
      <h3>같이 하고 싶은 것 ${list.length}/${MAX}</h3>
      <ul class="chips-list">${list.map((x,i) => `<li><span>${esc(x)}</span><button data-rm="${i}" aria-label="빼기">×</button></li>`).join('')}</ul>
      ${list.length < MAX ? `<form class="quick" id="bkF" autocomplete="off"><input id="bkIn" maxlength="40" placeholder="직접 쓰거나 아래에서 골라요" enterkeyhint="next"><button aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>
@@ -475,7 +493,7 @@ function renderBucket(){
   $$('#p-bucket [data-add]').forEach(x => x.onclick = () => add(x.dataset.add));
   $$('#p-bucket [data-ic]').forEach(x => x.onclick = () => { if (x.dataset.ic === '?') { const all = Object.values(IDEA_CATS).flat().filter(y => !list.includes(y)); inp.value = all[Math.floor(Math.random()*all.length)]; inp.focus(); return; } s.icat = x.dataset.ic; save(); renderBucket(); });
   $$('#p-bucket [data-rm]').forEach(x => x.onclick = () => { list.splice(+x.dataset.rm, 1); save(); renderBucket(); });
-  $('#bkSeal').onclick = () => { if (!list.length) return; s['s'+cur] = true; save(); const c = $('.bk-card'); c.classList.add('seal-out'); setTimeout(renderBucket, 420); toast(`${nm(cur)}의 봉투를 봉인했어요`); };
+  $('#bkSeal').onclick = () => { if (!list.length) return; s['s'+cur] = true; window.bkProxy = false; save(); const c = $('.bk-card'); c.classList.add('seal-out'); setTimeout(renderBucket, 420); toast(`${nm(cur)}의 봉투를 봉인했어요`); };
 }
 
 /* ================= WISH COUPONS ================= */
@@ -592,7 +610,15 @@ function overlay(html){
   return o;
 }
 function renderMini(){
-  $('#p-mini').innerHTML = `<p class="bucket-intro">이 기기 하나로 둘이 바로 하는 작은 게임들. 진 사람은 소원권 한 장!</p>
+  $('#p-mini').innerHTML = `<p class="bucket-intro">우리 사진으로 하는 게임부터, 둘이 바로 하는 작은 게임까지. 진 사람은 소원권 한 장!</p>
+  <h4 class="sh4">우리 사진으로</h4>
+  <div class="photo-games">
+   <button class="pgc" data-g="zoomGame"><span class="pgc-im" data-pp="0"></span><b>확대 사진 맞히기</b><em>엄청 확대된 부분, 어떤 사진일까</em></button>
+   <button class="pgc" data-g="puzzleGame"><span class="pgc-im" data-pp="1"></span><b>사진 퍼즐</b><em>3×3 조각 맞추기 기록 대결</em></button>
+   <button class="pgc" data-g="memoryGame"><span class="pgc-im" data-pp="2"></span><b>같은 사진 찾기</b><em>번갈아 뒤집는 짝 맞추기</em></button>
+   <button class="pgc" data-g="whenGame"><span class="pgc-im" data-pp="3"></span><b>언제였을까?</b><em>사진 보고 그때 맞히기</em></button>
+  </div>
+  <h4 class="sh4">둘이 바로</h4>
   <div class="minis">
    <button class="mini m1" data-g="finger"><span class="mn">01</span><b>누가 할래?</b><em>둘 다 손가락을 올리면 한 명이 뽑혀요</em></button>
    <button class="mini m2" data-g="roulette"><span class="mn">02</span><b>돌림판</b><em>뭐 먹지 · 벌칙 · 데이트</em></button>
@@ -600,7 +626,9 @@ function renderMini(){
    <button class="mini m4" data-g="tele"><span class="mn">04</span><b>이심전심</b><em>같은 답을 쓰면 성공</em></button>
    <button class="mini m5" data-g="ten"><span class="mn">05</span><b>10초 맞추기</b><em>숫자가 사라져도 정확히 10초</em></button>
   </div>`;
-  const G = {finger, roulette, balance, tele, ten};
+  const G = {finger, roulette, balance, tele, ten, zoomGame, puzzleGame, memoryGame, whenGame};
+  const pp = shuffle(D.photos); $$('#p-mini .pgc-im').forEach((el,i) => bg(el, pp[i].id, 't'));
+  $$('#p-mini .pgc').forEach(b => b.onclick = () => G[b.dataset.g]());
   $$('#p-mini .mini').forEach(b => b.onclick = () => G[b.dataset.g]());
 }
 function loserWish(name){ return `<button class="pill rose" id="lwIssue">${esc(name)}에게 소원권 받기</button>`; }
@@ -660,7 +688,7 @@ function ten(){
   const [a,b] = names(); const res = {}; let who = 'A', t0 = 0, raf = 0;
   overlay(`<div class="ten" id="ten"></div>`);
   const render = () => {
-    if (who === 'END') { const da = Math.abs(res.A-10), db = Math.abs(res.B-10); const win = da === db ? null : (da < db ? 'A' : 'B'), lose = win === 'A' ? 'B' : 'A';
+    if (who === 'END') { const da = Math.abs(res.A-10), db = Math.abs(res.B-10); if (!res.rec) { res.rec = 1; recordGame('ten', da, db); } const win = da === db ? null : (da < db ? 'A' : 'B'), lose = win === 'A' ? 'B' : 'A';
       $('#ten').innerHTML = `<p class="bal-k">${win ? `${esc(win==='A'?a:b)} 승리!` : '무승부'}</p><div class="bal-r"><div><small>${esc(a)}</small><b>${res.A.toFixed(2)}초</b></div><div><small>${esc(b)}</small><b>${res.B.toFixed(2)}초</b></div></div>${win ? loserWish(lose==='A'?a:b) : ''}<button class="pill soft" id="tenAgain">한 판 더</button>`;
       if (win) { burst(); bindLoser(lose, '10초 게임 승자 소원 하나'); } $('#tenAgain').onclick = () => { who = 'A'; render(); }; return; }
     const nm = who === 'A' ? a : b;
@@ -670,6 +698,132 @@ function ten(){
       else { cancelAnimationFrame(raf); const s = (performance.now()-t0)/1000; res[who] = s; $('#tc').textContent = s.toFixed(2); $('#tb').classList.remove('go'); $('#tb').textContent = who === 'A' ? `${b} 차례로` : '결과 보기'; $('#tb').onclick = () => { who = who === 'A' ? 'B' : 'END'; render(); }; } };
   };
   render();
+}
+
+
+/* ================= PHOTO GAMES ================= */
+const shuffle = a => { a = a.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const ym = d => `${d.slice(2,4)}년 ${+d.slice(5,7)}월`;
+function scoreBar(sc){ const [a,b] = names(); return `<div class="pg-score"><div class="${sc.turn==='A'?'on':''}"><small>${esc(a)}</small><b>${sc.A}</b></div><span>vs</span><div class="${sc.turn==='B'?'on':''}"><small>${esc(b)}</small><b>${sc.B}</b></div></div>`; }
+function pgEnd(sc, title){ const [a,b] = names(); const win = sc.A === sc.B ? null : (sc.A > sc.B ? 'A' : 'B'); const lose = win === 'A' ? 'B' : 'A';
+  return `<div class="bal pg-end"><p class="bal-k">${esc(title)}</p><div class="trophy">${win ? '🏆' : '🤝'}</div><h3 class="tl-q">${win ? `${esc(win==='A'?a:b)} 승리!` : '무승부!'}</h3><div class="bal-r"><div><small>${esc(a)}</small><b>${sc.A}점</b></div><div><small>${esc(b)}</small><b>${sc.B}점</b></div></div>${win ? loserWish(lose==='A'?a:b) : ''}<button class="pill soft" id="pgAgain">한 판 더</button></div>`;
+}
+
+// 1) 확대 사진 맞히기: 아주 크게 확대된 부분을 보고 어떤 사진인지 고르기. 빨리 맞힐수록 높은 점수
+function zoomGame(){
+  const sc = {A:0, B:0, turn:'A', round:0}, R = 6; let timer = null;
+  overlay(`<div class="pg" id="pg" data-g="zoom"></div>`); const alive = () => { const e = document.getElementById("pg"); return e && e.dataset.g === "zoom" && !document.getElementById("gameOv").classList.contains("hidden"); };
+  const nm = k => names()[k==='A'?0:1];
+  const round = () => {
+    clearInterval(timer); if (!alive()) return;
+    if (sc.round >= R) { recordGame('zoom', sc.A, sc.B); $('#pg').innerHTML = pgEnd(sc, '확대 사진 맞히기'); if (sc.A !== sc.B) { burst(); bindLoser(sc.A > sc.B ? 'B' : 'A', '사진 게임 승자 소원 하나'); } $('#pgAgain').onclick = zoomGame; return; }
+    const pool = shuffle(D.photos), ans = pool[0], opts = shuffle(pool.slice(0,4));
+    const fx = 15 + Math.random()*70, fy = 15 + Math.random()*70; const zooms = [1100, 700, 420, 240, 130]; let z = 0;
+    $('#pg').innerHTML = `${scoreBar(sc)}<p class="bal-k">${sc.round+1}/${R} · ${esc(nm(sc.turn))} 차례</p>
+      <div class="zoom-view"><div class="zv" id="zv"></div><div class="zv-pts" id="zvPts">5점</div><div class="zv-bar"><i id="zvBar"></i></div></div>
+      <p class="pg-hint">어떤 사진의 일부일까?</p><div class="zoom-opts">${opts.map(o => `<button data-id="${o.id}"><span class="im" data-p="${o.id}"></span></button>`).join('')}</div>`;
+    const zv = $('#zv'); photo(ans.id, 'f').then(u => { zv.style.backgroundImage = `url(${u})`; });
+    const setZ = () => { zv.style.backgroundSize = zooms[z] + '%'; zv.style.backgroundPosition = `${fx}% ${fy}%`; $('#zvPts').textContent = `${5-z}점`; $('#zvBar').style.width = ((5-z)/5*100) + '%'; };
+    setZ(); timer = setInterval(() => { if (!alive()) return clearInterval(timer); if (z < zooms.length-1) { z++; setZ(); } }, 2600);
+    $$('#pg .zoom-opts .im').forEach(el => bg(el, el.dataset.p, 't'));
+    $$('#pg .zoom-opts button').forEach(b => b.onclick = () => { clearInterval(timer); const ok = b.dataset.id === ans.id; const pts = ok ? 5 - z : 0; sc[sc.turn] += pts;
+      zv.style.backgroundSize = '100%'; zv.style.backgroundPosition = 'center'; zv.classList.add('reveal');
+      $$('#pg .zoom-opts button').forEach(x => x.classList.add(x.dataset.id === ans.id ? 'right' : (x === b ? 'wrong' : 'dim')));
+      $('#zvPts').textContent = ok ? `+${pts}점!` : '땡!'; $('#zvPts').classList.add(ok ? 'ok' : 'x'); if (ok) burst();
+      setTimeout(() => { sc.turn = sc.turn === 'A' ? 'B' : 'A'; sc.round++; round(); }, 1600); });
+  };
+  round();
+}
+
+// 2) 사진 퍼즐: 3x3 조각을 두 개씩 눌러 바꾸기. 둘 다 해보고 더 빠른 사람이 승리
+function puzzleGame(){
+  const N = 3; let pic = null, order = [], sel = null, t0 = 0, tick = null, moves = 0; const res = {};
+  overlay(`<div class="pg" id="pg" data-g="puzzle"></div>`); const alive = () => { const e = document.getElementById("pg"); return e && e.dataset.g === "puzzle" && !document.getElementById("gameOv").classList.contains("hidden"); };
+  const [a,b] = names(); let who = 'A';
+  const start = () => {
+    pic = shuffle(D.photos.filter(p => p.h >= p.w))[0] || D.photos[0];
+    order = shuffle([...Array(N*N).keys()]); if (order.every((v,i) => v === i)) order.reverse(); sel = null; moves = 0;
+    $('#pg').innerHTML = `<p class="bal-k">${esc(who==='A'?a:b)} 차례 · 두 조각을 눌러 자리 바꾸기</p><div class="pz-time"><b id="pzT">0.0</b>초 · <span id="pzM">0</span>번</div>
+      <div class="puzzle" id="pz">${order.map((v,i) => `<button data-i="${i}"></button>`).join('')}</div><button class="link-btn" id="pzPeek">원본 살짝 보기</button>`;
+    photo(pic.id, 'f').then(u => { $$('#pz button').forEach((el,i) => { el.style.backgroundImage = `url(${u})`; }); paint(); });
+    t0 = performance.now(); clearInterval(tick); tick = setInterval(() => { if (!alive()) return clearInterval(tick); const e = $('#pzT'); if (e) e.textContent = ((performance.now()-t0)/1000).toFixed(1); }, 100);
+    $$('#pz button').forEach(el => el.onclick = () => { const i = +el.dataset.i; if (sel == null) { sel = i; el.classList.add('sel'); return; } if (sel === i) { sel = null; el.classList.remove('sel'); return; }
+      [order[sel], order[i]] = [order[i], order[sel]]; moves++; $('#pzM').textContent = moves; $$('#pz button').forEach(x => x.classList.remove('sel')); sel = null; paint();
+      if (order.every((v,k) => v === k)) { clearInterval(tick); const tm = (performance.now()-t0)/1000; res[who] = tm; $('#pz').classList.add('done'); burst();
+        setTimeout(() => { if (!alive()) return; if (who === 'A') { who = 'B'; $('#pg').innerHTML = `<div class="bal-cover"><p>${esc(a)} ${tm.toFixed(1)}초!</p><button class="pill" id="pzNext">${esc(b)} 차례</button></div>`; $('#pzNext').onclick = start; }
+          else { recordGame('puzzle', res.A, res.B); const win = res.A === res.B ? null : (res.A < res.B ? 'A' : 'B'); const best = st.get('puzBest', 0); const mn = Math.min(res.A, res.B); if (!best || mn < best) st.set('puzBest', +mn.toFixed(1));
+            $('#pg').innerHTML = `<div class="bal pg-end"><p class="bal-k">사진 퍼즐</p><div class="trophy">🧩</div><h3 class="tl-q">${win ? `${esc(win==='A'?a:b)} 승리!` : '무승부!'}</h3><div class="bal-r"><div><small>${esc(a)}</small><b>${res.A.toFixed(1)}초</b></div><div><small>${esc(b)}</small><b>${res.B.toFixed(1)}초</b></div></div><p class="bal-s">우리 최고 기록 ${st.get('puzBest')}초</p>${win ? loserWish(win==='A'?b:a) : ''}<button class="pill soft" id="pgAgain">한 판 더</button></div>`;
+            if (win) bindLoser(win==='A'?'B':'A', '퍼즐 승자 소원 하나'); $('#pgAgain').onclick = puzzleGame; } }, 900); } });
+    $('#pzPeek').onclick = () => { $('#pz').classList.add('peek'); setTimeout(() => $('#pz').classList.remove('peek'), 1200); t0 -= 3000; };
+  };
+  const paint = () => $$('#pz button').forEach((el,i) => { const v = order[i], x = v % N, y = Math.floor(v / N); el.style.backgroundSize = `${N*100}% ${N*100}%`; el.style.backgroundPosition = `${x/(N-1)*100}% ${y/(N-1)*100}%`; el.classList.toggle('ok', v === i); });
+  start();
+}
+
+// 3) 같은 사진 찾기: 사진 카드 짝 맞추기, 맞히면 한 번 더
+function memoryGame(){
+  const sc = {A:0, B:0, turn:'A'}; overlay(`<div class="pg" id="pg" data-g="memory"></div>`); const alive = () => { const e = document.getElementById("pg"); return e && e.dataset.g === "memory" && !document.getElementById("gameOv").classList.contains("hidden"); };
+  const picks = shuffle(D.photos).slice(0,8), cards = shuffle([...picks, ...picks].map((p,i) => ({id:p.id, k:i})));
+  let open = [], lock = false, found = 0;
+  $('#pg').innerHTML = `<div id="memSc">${scoreBar(sc)}</div><div class="memory" id="mem">${cards.map((c,i) => `<button data-i="${i}"><span class="back">us</span><span class="front im" data-p="${c.id}"></span></button>`).join('')}</div>`;
+  $$('#mem .front').forEach(el => bg(el, el.dataset.p, 't'));
+  $$('#mem button').forEach(b => b.onclick = () => { if (lock || b.classList.contains('flip')) return; b.classList.add('flip'); open.push(b);
+    if (open.length === 2) { lock = true; const [x,y] = open, same = cards[x.dataset.i].id === cards[y.dataset.i].id;
+      setTimeout(() => { if (!alive()) return; if (same) { x.classList.add('got'); y.classList.add('got'); sc[sc.turn]++; found++; } else { x.classList.remove('flip'); y.classList.remove('flip'); sc.turn = sc.turn === 'A' ? 'B' : 'A'; }
+        open = []; lock = false; $('#memSc').innerHTML = scoreBar(sc);
+        if (found === picks.length) { recordGame('memory', sc.A, sc.B); setTimeout(() => { $('#pg').innerHTML = pgEnd(sc, '같은 사진 찾기'); if (sc.A !== sc.B) { burst(); bindLoser(sc.A > sc.B ? 'B' : 'A', '짝 맞추기 승자 소원 하나'); } $('#pgAgain').onclick = memoryGame; }, 600); } }, same ? 450 : 900); } });
+}
+
+// 4) 언제였을까: 사진을 보고 언제 찍었는지 맞히기
+function whenGame(){
+  const sc = {A:0, B:0, turn:'A', round:0}, R = 6; overlay(`<div class="pg" id="pg" data-g="when"></div>`); const alive = () => { const e = document.getElementById("pg"); return e && e.dataset.g === "when" && !document.getElementById("gameOv").classList.contains("hidden"); };
+  const months = [...new Set(D.photos.map(p => p.date.slice(0,7)))];
+  const nm = k => names()[k==='A'?0:1];
+  const round = () => {
+    if (!alive()) return;
+    if (sc.round >= R) { recordGame('when', sc.A, sc.B); $('#pg').innerHTML = pgEnd(sc, '언제였을까?'); if (sc.A !== sc.B) { burst(); bindLoser(sc.A > sc.B ? 'B' : 'A', '추억 퀴즈 승자 소원 하나'); } $('#pgAgain').onclick = whenGame; return; }
+    const p = shuffle(D.photos)[0], right = p.date.slice(0,7);
+    const near = months.filter(m => m !== right).sort((x,y) => Math.abs(new Date(x) - new Date(right)) - Math.abs(new Date(y) - new Date(right)));
+    const opts = shuffle([right, ...shuffle(near.slice(0,6)).slice(0,3)]);
+    $('#pg').innerHTML = `${scoreBar(sc)}<p class="bal-k">${sc.round+1}/${R} · ${esc(nm(sc.turn))} 차례</p><div class="when-photo" id="wp"></div><p class="pg-hint">이 사진, 언제였을까?</p><div class="when-opts">${opts.map(o => `<button data-m="${o}">${ym(o+'-01')}</button>`).join('')}</div>`;
+    photo(p.id, 'f').then(u => { $('#wp').style.backgroundImage = `url(${u})`; });
+    $$('#pg .when-opts button').forEach(b => b.onclick = () => { const ok = b.dataset.m === right; if (ok) { sc[sc.turn] += 2; burst(); }
+      $$('#pg .when-opts button').forEach(x => x.classList.add(x.dataset.m === right ? 'right' : (x === b ? 'wrong' : 'dim')));
+      $('#wp').insertAdjacentHTML('beforeend', `<span class="wp-tag">${pdate(p.date)} · D+${photoDay(p).toLocaleString()}${caps()[p.id] ? ' · ' + esc(caps()[p.id]) : ''}</span>`);
+      setTimeout(() => { sc.turn = sc.turn === 'A' ? 'B' : 'A'; sc.round++; round(); }, 1700); });
+  };
+  round();
+}
+
+
+/* ================= RANKING ================= */
+const GAMES = {quiz:['커플 퀴즈','점'], zoom:['확대 사진 맞히기','점'], puzzle:['사진 퍼즐','초',true], memory:['같은 사진 찾기','쌍'], when:['언제였을까?','점'], ten:['10초 맞추기','초 차이',true]};
+function recordGame(g, A, B){
+  const lower = !!(GAMES[g] && GAMES[g][2]); const w = A === B ? null : ((lower ? A < B : A > B) ? 'A' : 'B');
+  const s = st.get('scores', {log:[], best:{}}); s.log = s.log || []; s.best = s.best || {};
+  s.log.push({g, A:+(+A).toFixed(2), B:+(+B).toFixed(2), w, t:Date.now()}); if (s.log.length > 300) s.log = s.log.slice(-300);
+  const b = s.best[g] = s.best[g] || {}; ['A','B'].forEach(k => { const v = k === 'A' ? A : B; if (b[k] == null || (lower ? v < b[k] : v > b[k])) b[k] = +(+v).toFixed(2); });
+  st.set('scores', s); renderRank();
+}
+function renderRank(){
+  const box = $('#p-rank'); if (!box) return;
+  const [a,b] = names(), s = st.get('scores', {log:[], best:{}}), log = s.log || [];
+  const wins = k => log.filter(x => x.w === k).length, wa = wins('A'), wb = wins('B'), lead = wa === wb ? null : (wa > wb ? 'A' : 'B');
+  const nm = k => k === 'A' ? a : b;
+  const month = new Date().toISOString().slice(0,7), mlog = log.filter(x => new Date(x.t).toISOString().slice(0,7) === month);
+  const mw = k => mlog.filter(x => x.w === k).length, mvp = mlog.length ? (mw('A') === mw('B') ? null : (mw('A') > mw('B') ? 'A' : 'B')) : null;
+  box.innerHTML = `<div class="rank-hero"><div class="rh ${lead==='A'?'lead':''}"><span class="crown">${lead==='A'?'👑':''}</span><b>${wa}</b><small>${esc(a)}</small></div><div class="rh-mid"><p>통산 승리</p><em>${log.length}판</em></div><div class="rh ${lead==='B'?'lead':''}"><span class="crown">${lead==='B'?'👑':''}</span><b>${wb}</b><small>${esc(b)}</small></div></div>
+    <div class="mvp">${new Date().getMonth()+1}월 MVP · <b>${mvp ? esc(nm(mvp)) : (mlog.length ? '공동 1위' : '아직 없음')}</b><span>${mw('A')} : ${mw('B')}</span></div>
+    <h4 class="sh4">게임별 기록</h4>
+    <div class="rank-games">${Object.entries(GAMES).map(([g,[t,u,lower]]) => { const gl = log.filter(x => x.g === g), ga = gl.filter(x => x.w==='A').length, gb = gl.filter(x => x.w==='B').length, bs = (s.best||{})[g] || {};
+      const champ = ga === gb ? null : (ga > gb ? 'A' : 'B'); const fmtv = v => v == null ? '—' : (Number.isInteger(v) ? v : v.toFixed(lower ? 2 : 1)) + u;
+      return `<div class="rg"><div class="rg-h"><b>${t}</b>${champ ? `<em>${esc(nm(champ))} 우세</em>` : ''}</div><div class="rg-bar"><i class="a" data-w="${gl.length ? ga/gl.length*100 : 50}"></i><i class="b" data-w="${gl.length ? gb/gl.length*100 : 50}"></i></div>
+        <div class="rg-row"><span>${esc(a)} <b>${ga}승</b> · 최고 ${fmtv(bs.A)}</span><span>${esc(b)} <b>${gb}승</b> · 최고 ${fmtv(bs.B)}</span></div></div>`; }).join('')}</div>
+    <h4 class="sh4">최근 대결</h4>
+    <ul class="rank-log">${log.slice(-15).reverse().map(x => `<li><span class="g">${(GAMES[x.g]||['?'])[0]}</span><span class="sc"><b class="${x.w==='A'?'w':''}">${x.A}</b> : <b class="${x.w==='B'?'w':''}">${x.B}</b></span><span class="t">${x.w ? esc(nm(x.w)) + ' 승' : '무승부'} · ${dstr(x.t).slice(5)}</span></li>`).join('') || '<li class="empty-l">아직 대결 기록이 없어요. 미니게임을 해보세요!</li>'}</ul>
+    <div class="navrow center"><button id="rkReset">기록 초기화</button></div>`;
+  $$('#p-rank .rg-bar i').forEach(i => i.style.width = i.dataset.w + '%');
+  $('#rkReset').onclick = () => { if (confirm('랭킹 기록을 모두 지울까요? 두 폰 모두에서 지워져요')) { st.set('scores', {log:[], best:{}}); renderRank(); } };
 }
 
 /* ================= EVENTS ================= */
@@ -747,6 +901,68 @@ async function letterRead(id){
   sheet(`<div class="paper-letter"><p class="pl-to">To. ${esc(l.from==='A'?b:a)}</p><div class="pl-body">${esc(body).replace(/\n/g,'<br>')}</div><p class="pl-from">${dstr(l.created)}, ${esc(l.from==='A'?a:b)}${josa(l.from==='A'?a:b,'이가','가')}</p></div><div class="sheet-acts"><button class="danger" id="lDel">편지 지우기</button></div>`, () => {
     $('#lDel').onclick = () => { if (!confirm('이 편지를 지울까요?')) return; st.set('letters', letters().filter(x => x.id !== id)); const t = st.get('wishDel', []); t.push(id); st.set('wishDel', t); closeSheet(); renderLetters(); };
   });
+}
+
+
+/* ================= SYNC (두 폰 실시간 연동) ================= */
+// 모든 내용은 우리 암호로 암호화해서 올라가요. 저장소(Firebase)에는 읽을 수 없는 문자열만 남아요.
+const FB = 'https://lovechan-a737f-default-rtdb.asia-southeast1.firebasedatabase.app';
+const SYNC_KEYS = new Set(['scores','puzBest','wishes','wishDel','letters','cardLog','stars','bk','aw','awI','quiz','done','prep','myCards','bdays','names','cards2','balScore','loveA']);
+const syncable = k => SYNC_KEYS.has(k) || k.startsWith('ev:') || k.startsWith('rl:');
+const fbKey = k => k.replace(/[.#$\[\]\/]/g, '_');
+let ROOM = null, ES = null, syncOn = false; const pushT = {}; const pending = new Set();
+const tKey = k => '_t:' + k;
+const rawSet = st.set.bind(st);
+st.set = (k, v) => { rawSet(k, v); if (syncOn && syncable(k)) { const t = Date.now(); rawSet(tKey(k), t); clearTimeout(pushT[k]); pushT[k] = setTimeout(() => push(k), 250); } };
+async function push(k){ try { const t = st.get(tKey(k), Date.now()); const body = await sealText({k, v: st.get(k), t, by: me()}); await fetch(`${FB}/od/${ROOM}/kv/${encodeURIComponent(fbKey(k))}.json`, {method:'PUT', body: JSON.stringify(body)}); } catch(e) {} }
+function mergeVal(k, local, remote){
+  if (k === 'wishes' || k === 'letters') { const m = new Map(); [...(local||[]), ...(remote||[])].forEach(x => { const c = m.get(x.id); if (!c || (x.mod||0) > (c.mod||0)) m.set(x.id, x); }); const dels = new Set(st.get('wishDel', [])); return [...m.values()].filter(x => !dels.has(x.id)).sort((a,b) => (a.created||0) - (b.created||0)); }
+  if (k === 'wishDel' || k === 'myCards') return [...new Set([...(local||[]), ...(remote||[])])];
+  if (k === 'cardLog') { const o = {...(local||{})}; Object.entries(remote||{}).forEach(([q,r]) => { const l = o[q] || {}; o[q] = (r.t||0) >= (l.t||0) ? {...l, ...r} : {...r, ...l}; }); return o; }
+  if (k === 'stars') { const m = new Map(); [...(local||[]), ...(remote||[])].forEach(x => m.set(x.q + '|' + x.k, x)); return [...m.values()]; }
+  return remote;
+}
+async function applyRemote(fk, sealed){
+  if (typeof sealed !== 'string') return;
+  let o; try { o = await openText(sealed); } catch(e) { return; }
+  const k = o.k, lt = st.get(tKey(k), 0);
+  if (o.t === lt) return;
+  if (o.t < lt && !['wishes','letters','cardLog','stars','wishDel','myCards'].includes(k)) { push(k); return; }
+  const merged = mergeVal(k, st.get(k), o.v);
+  rawSet(k, merged); rawSet(tKey(k), Math.max(o.t, lt));
+  if (JSON.stringify(merged) !== JSON.stringify(o.v)) push(k);
+  refreshFor(k);
+}
+const REFRESH = {scores:'rank', wishes:'wish', wishDel:'wish', letters:'letters', cardLog:'cards', stars:'cards', cards2:'cards', myCards:'cards', bk:'bucket', aw:'awards', awI:'awards', quiz:'quiz', done:'day', prep:'day', bdays:'events', names:'all'};
+const RENDER = {rank:() => renderRank(), wish:() => renderWish(), letters:() => renderLetters(), cards:() => renderCards(), bucket:() => renderBucket(), awards:() => renderAwards(), quiz:() => renderQuiz(), day:() => renderDay(), events:() => renderEvents(), all:() => { renderHome(); renderQuiz(); renderAwards(); renderBucket(); renderWish(); }};
+const PANE_OF = {cards:'#p-cards', bucket:'#p-bucket', awards:'#p-awards', quiz:'#p-quiz', letters:'#p-letters', wish:'#t-wish', day:'#t-day'};
+function refreshFor(k){ const r = REFRESH[k]; if (!r) return; const pane = PANE_OF[r] && $(PANE_OF[r]); const ae = document.activeElement;
+  if (pane && ae && pane.contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName) && ae.value) { pending.add(r); return; }
+  RENDER[r](); }
+document.addEventListener('focusout', () => setTimeout(() => { if (/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||'')) return; pending.forEach(r => RENDER[r]()); pending.clear(); }, 50));
+let lastSeen = {};
+async function presenceBeat(){ if (!syncOn || document.hidden) return; try { await fetch(`${FB}/od/${ROOM}/p/${me()}.json`, {method:'PUT', body: JSON.stringify(await sealText({t: Date.now()}))}); } catch(e) {} }
+async function onPresence(k, sealed){ if (typeof sealed !== 'string') return; try { const o = await openText(sealed); lastSeen[k] = o.t; showPresence(); } catch(e) {} }
+function showPresence(){ const o = other(me()), t = lastSeen[o] || 0, on = Date.now() - t < 70000; const [a,b] = names(); const el = $('#presence'); if (!el) return;
+  el.classList.toggle('on', on); el.innerHTML = on ? `<i></i>${esc(o==='A'?a:b)}도 보고 있어요` : (t ? `<i></i>${esc(o==='A'?a:b)} ${ago(t)}` : ''); }
+const ago = t => { const m = Math.round((Date.now()-t)/60000); return m < 60 ? `${m}분 전 접속` : m < 1440 ? `${Math.round(m/60)}시간 전 접속` : `${Math.round(m/1440)}일 전 접속`; };
+function startSync(){
+  if (!ROOM || syncOn) return; syncOn = true;
+  ES = new EventSource(`${FB}/od/${ROOM}.json`);
+  const handle = async (ev) => { let d; try { d = JSON.parse(ev.data); } catch(e) { return; } const {path, data} = d;
+    if (path === '/') { const kv = (data && data.kv) || {}, p = (data && data.p) || {};
+      for (const [fk, v] of Object.entries(kv)) await applyRemote(fk, v);
+      Object.entries(p).forEach(([k,v]) => onPresence(k, v));
+      // 처음 연결: 내 기기에만 있는 기록은 올리기
+      Object.keys(localStorage).filter(x => x.startsWith(LS) && !x.startsWith(LS+'_t:')).map(x => x.slice(LS.length)).filter(syncable).forEach(k => { if (!kv[fbKey(k)]) { if (!st.get(tKey(k))) rawSet(tKey(k), Date.now()); push(k); } });
+      return; }
+    const parts = path.split('/').filter(Boolean);
+    if (parts[0] === 'kv') { if (parts.length === 2) await applyRemote(parts[1], data); else if (parts.length === 1 && data) for (const [fk, v] of Object.entries(data)) await applyRemote(fk, v); }
+    if (parts[0] === 'p') { if (parts.length === 2) onPresence(parts[1], data); else if (data) Object.entries(data).forEach(([k,v]) => onPresence(k, v)); } };
+  ES.addEventListener('put', handle); ES.addEventListener('patch', handle);
+  ES.onerror = () => { const el = $('#presence'); if (el && !el.classList.contains('on')) el.textContent = ''; };
+  presenceBeat(); setInterval(presenceBeat, 25000); setInterval(showPresence, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) presenceBeat(); });
 }
 
 /* ================= ALBUM ================= */

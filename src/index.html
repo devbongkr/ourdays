@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://lovechan-a737f-default-rtdb.asia-southeast1.firebasedatabase.app https://*.firebasedatabase.app https://*.firebaseio.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive,noimageindex">
 <meta name="theme-color" content="#14110f">
@@ -61,7 +61,7 @@
       <div class="hero-slides" id="slides"></div>
       <div class="hero-shade"></div>
       <div class="hero-top">
-        <span class="brand">Our Days</span>
+        <span class="brand">Our Days</span><span class="presence" id="presence"></span>
         <button class="glass-btn" id="btnSettings" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
       </div>
       <div class="hero-body">
@@ -119,13 +119,14 @@
   <section class="tab" id="t-play">
     <header class="page-h"><p class="eyebrow">TOGETHER</p><h1>같이 하기</h1><p class="page-sub">하루 종일 이 기기 하나로 해요</p></header>
     <nav class="chips" id="chips">
-      <button data-p="quiz" class="on">퀴즈</button><button data-p="cards">질문 카드</button><button data-p="awards">어워즈</button><button data-p="bucket">다음 1000일</button><button data-p="mini">미니게임</button><button data-p="events">이벤트</button><button data-p="letters">타임캡슐</button>
+      <button data-p="quiz" class="on">퀴즈</button><button data-p="cards">질문 카드</button><button data-p="awards">어워즈</button><button data-p="bucket">다음 1000일</button><button data-p="mini">미니게임</button><button data-p="rank">랭킹</button><button data-p="events">이벤트</button><button data-p="letters">타임캡슐</button>
     </nav>
     <div class="pane on" id="p-quiz"></div>
     <div class="pane" id="p-cards"></div>
     <div class="pane" id="p-awards"></div>
     <div class="pane" id="p-bucket"></div>
     <div class="pane" id="p-mini"></div>
+    <div class="pane" id="p-rank"></div>
     <div class="pane" id="p-events"></div>
     <div class="pane" id="p-letters"></div>
   </section>
