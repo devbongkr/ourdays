@@ -86,7 +86,7 @@ async function tryPin(){
     D = JSON.parse(dec.decode(b));
     st.set('guard', {fails:0, until:0});
     $('#pin').classList.add('ok');
-    setTimeout(intro, 260);
+    setTimeout(() => st.get('me') ? intro() : whoAmI(intro), 260);
   } catch (e) {
     KEY = null;
     const g = lockState(); g.fails = (g.fails||0) + 1;
@@ -500,7 +500,7 @@ function renderWish(){
   const [a,b] = names(), all = wishes();
   const live = all.filter(w => wishState(w)==='live');
   const own = k => live.filter(w => (w.from==='A'?'B':'A')===k).length;
-  $('#wallet').innerHTML = `<div class="wal"><span>${esc(a)} 지갑</span><b>${own('A')}</b><em>장</em></div><div class="wal"><span>${esc(b)} 지갑</span><b>${own('B')}</b><em>장</em></div><div class="wal mute"><span>함께 쓴</span><b>${all.filter(w=>w.used).length}</b><em>장</em></div>`;
+  $('#wallet').innerHTML = `<div class="wal"><span>${me()==='A'?'내':esc(a)} 지갑</span><b>${own('A')}</b><em>장</em></div><div class="wal"><span>${me()==='B'?'내':esc(b)} 지갑</span><b>${own('B')}</b><em>장</em></div><div class="wal mute"><span>함께 쓴</span><b>${all.filter(w=>w.used).length}</b><em>장</em></div>`;
   const list = all.map((w,i) => ({w,i})).filter(({w}) => WF==='all' || (WF==='used' ? wishState(w)!=='live' : wishState(w)==='live')).reverse();
   $('#coupons').innerHTML = list.length ? list.map(({w,i}) => couponHTML(w,i)).join('') : `<div class="empty"><div class="empty-ic">${MOTIF.bucket}</div><b>${WF==='used'?'아직 쓴 소원권이 없어요':'소원권이 비어 있어요'}</b><p>위 버튼으로 첫 소원권을 만들어 보세요</p></div>`;
   $$('#coupons .coupon').forEach(c => c.onclick = () => wishDetail(c.dataset.id));
@@ -512,13 +512,13 @@ $$('#wchips button').forEach(b => b.onclick = () => { WF = b.dataset.f; $$('#wch
 function wishNew(){
   const [a,b] = names();
   sheet(`<h3>소원권 만들기</h3>
-    <div class="field"><label>누가 주는 소원권?</label><div class="seg2" id="wFrom"><button data-v="A" class="on">${esc(a)} → ${esc(b)}</button><button data-v="B">${esc(b)} → ${esc(a)}</button></div></div>
+    <div class="field"><label>누가 주는 소원권?</label><div class="seg2" id="wFrom"><button data-v="A" class="${me()==='A'?'on':''}">${esc(a)} → ${esc(b)}</button><button data-v="B" class="${me()==='B'?'on':''}">${esc(b)} → ${esc(a)}</button></div></div>
     <div class="field"><label>소원</label><input id="wT" maxlength="30" placeholder="예: 하루 종일 내 편 들어주기"></div>
     <div class="ideas" id="wIdeas">${WISH_IDEAS.map(x => `<button>${esc(x)}</button>`).join('')}</div>
     <div class="field"><label>한 줄 메모 (선택)</label><input id="wN" maxlength="40" placeholder="예: 1000일 기념으로"></div>
     <div class="field"><label>유효기간 (선택)</label><input id="wE" type="date"></div>
     <div class="sheet-acts"><button class="primary" id="wOk">발급하기</button></div>`, () => {
-    let from = 'A';
+    let from = me();
     $$('#wFrom button').forEach(x => x.onclick = () => { from = x.dataset.v; $$('#wFrom button').forEach(y => y.classList.toggle('on', y===x)); });
     $$('#wIdeas button').forEach(x => x.onclick = () => { $('#wT').value = x.textContent; });
     $('#wOk').onclick = () => { const t = $('#wT').value.trim(); if (!t) return toast('소원을 적어주세요');
@@ -550,13 +550,27 @@ $('#wSync').onclick = () => sheet(`<h3>다른 기기와 맞추기</h3><p class="
 });
 
 
+
+/* ================= WHO AM I ================= */
+function whoAmI(next){
+  const [a,b] = names();
+  let el = $('#whoAmI'); if (!el) { el = document.createElement('section'); el.id = 'whoAmI'; el.className = 'who-am-i'; document.body.appendChild(el); }
+  el.innerHTML = `<div class="aurora"><i></i><i></i><i></i></div><div class="who-in"><p class="lock-eyebrow">WHO ARE YOU</p><h1 class="lock-title">누구예요?</h1><p class="lock-sub">이 폰을 쓰는 사람을 골라주세요<br>한 번만 고르면 이 폰은 기억해요</p>
+    <div class="who-pick"><button data-w="A"><span class="av">${esc(a.slice(-2))}</span><b>${esc(a)}</b></button><button data-w="B"><span class="av b">${esc(b.slice(-2))}</span><b>${esc(b)}</b></button></div></div>`;
+  $('#lock').classList.add('hidden'); el.classList.remove('hidden');
+  $$('#whoAmI [data-w]').forEach(x => x.onclick = () => { st.set('me', x.dataset.w); x.classList.add('on'); setTimeout(() => { el.classList.add('hidden'); next(); }, 380); });
+}
+const me = () => st.get('me', 'A');
+const other = k => k === 'A' ? 'B' : 'A';
+
 /* ================= INTRO (envelope) ================= */
 function intro(){
   $('#lock').classList.add('hidden');
   const el = $('#intro'); el.classList.remove('hidden');
   const [a,b] = names(); const lv = D.love || ['민교야, 사랑해'];
-  $('#eLove').textContent = lv[0];
-  $('#eSub').textContent = `D+${dayNum().toLocaleString()} · ${a}${josa(a,'이가','가')}`;
+  const me = st.get('me', 'A');
+  $('#eLove').textContent = me === 'B' ? lv[0] : (st.get('loveA') || `${a}${josa(a,'아','야')}, 오늘도 고마워`);
+  $('#eSub').textContent = me === 'B' ? `D+${dayNum().toLocaleString()} · ${a}${josa(a,'이가','가')}` : `D+${dayNum().toLocaleString()} · ${b}${josa(b,'이가','가')}`;
   photo(st.get('heroSet', D.heroSet)[0], 'f').then(u => { $('#ePhoto').style.backgroundImage = `url(${u})`; });
   start();
   let opened = false, closing = false;
@@ -716,11 +730,11 @@ function renderLetters(){
 }
 function letterNew(date, tag){
   const [a,b] = names(); const def = date ? fmt(date).replace(/\./g,'-') : fmt(dateOf(Math.ceil((dayNum()+1)/100)*100)).replace(/\./g,'-');
-  sheet(`<h3>타임캡슐 편지</h3><div class="field"><label>누가 누구에게</label><div class="seg2" id="lFrom"><button data-v="A" class="on">${esc(a)} → ${esc(b)}</button><button data-v="B">${esc(b)} → ${esc(a)}</button></div></div>
+  sheet(`<h3>타임캡슐 편지</h3><div class="field"><label>누가 누구에게</label><div class="seg2" id="lFrom"><button data-v="A" class="${me()==='A'?'on':''}">${esc(a)} → ${esc(b)}</button><button data-v="B" class="${me()==='B'?'on':''}">${esc(b)} → ${esc(a)}</button></div></div>
    <div class="field"><label>열리는 날</label><input id="lDate" type="date" value="${def}"></div>
    <div class="field"><label>편지</label><textarea id="lBody" class="ta" rows="7" maxlength="1500" placeholder="그날의 너에게…"></textarea></div>
    <div class="sheet-acts"><button class="primary" id="lOk">봉인하기</button></div><p class="fine">봉인하면 열리는 날까지 아무도 읽을 수 없어요. 쓴 사람도요.</p>`, () => {
-    let from = 'A'; $$('#lFrom button').forEach(x => x.onclick = () => { from = x.dataset.v; $$('#lFrom button').forEach(y => y.classList.toggle('on', y === x)); });
+    let from = me(); $$('#lFrom button').forEach(x => x.onclick = () => { from = x.dataset.v; $$('#lFrom button').forEach(y => y.classList.toggle('on', y === x)); });
     $('#lOk').onclick = async () => { const body = $('#lBody').value.trim(), d = $('#lDate').value; if (!body || !d) return toast('날짜와 편지를 써주세요'); if (d <= isoToday()) return toast('내일 이후로 골라주세요');
       const sealed = await sealText({body}); const l = letters(); l.push({id:uid(), from, openAt:d, tag:tag || '', body:sealed, created:Date.now(), mod:Date.now()}); st.set('letters', l);
       closeSheet(); go('play'); pane('letters'); renderLetters(); toast('편지를 묻어뒀어요'); };
@@ -795,9 +809,10 @@ function closeSheet(){ $('#sheet').classList.add('hidden'); }
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 function settings(){
   const [a,b] = names();
-  sheet(`<h3>설정</h3><div class="field"><label>색 테마</label><div class="themes" id="thm">${Object.entries(THEMES).map(([k,v]) => `<button data-t="${k}" class="${(st.get('theme','cherry'))===k?'on':''}"><span class="sw ${k}"><i></i><i></i><i></i><i></i></span>${v[0]}</button>`).join('')}</div></div><div class="field"><label>나</label><input id="s1" value="${esc(a)}" maxlength="10"></div><div class="field"><label>너</label><input id="s2" value="${esc(b)}" maxlength="10"></div><div class="two-f"><div class="field"><label>${esc(a)} 생일</label><input id="b1" placeholder="MM-DD" value="${bdays().A||''}" maxlength="5" inputmode="numeric"></div><div class="field"><label>${esc(b)} 생일</label><input id="b2" placeholder="MM-DD" value="${bdays().B||''}" maxlength="5" inputmode="numeric"></div></div>
+  sheet(`<h3>설정</h3><div class="field"><label>이 폰은</label><div class="seg2" id="meSeg"><button data-v="A" class="${me()==='A'?'on':''}">${esc(a)}</button><button data-v="B" class="${me()==='B'?'on':''}">${esc(b)}</button></div></div><div class="field"><label>색 테마</label><div class="themes" id="thm">${Object.entries(THEMES).map(([k,v]) => `<button data-t="${k}" class="${(st.get('theme','cherry'))===k?'on':''}"><span class="sw ${k}"><i></i><i></i><i></i><i></i></span>${v[0]}</button>`).join('')}</div></div><div class="field"><label>나</label><input id="s1" value="${esc(a)}" maxlength="10"></div><div class="field"><label>너</label><input id="s2" value="${esc(b)}" maxlength="10"></div><div class="two-f"><div class="field"><label>${esc(a)} 생일</label><input id="b1" placeholder="MM-DD" value="${bdays().A||''}" maxlength="5" inputmode="numeric"></div><div class="field"><label>${esc(b)} 생일</label><input id="b2" placeholder="MM-DD" value="${bdays().B||''}" maxlength="5" inputmode="numeric"></div></div>
     <div class="sheet-acts"><button class="primary" id="sOk">저장</button><button id="sLock">지금 잠그기</button><button class="danger" id="sReset">게임 기록 초기화</button><button class="danger" id="sForget">이 기기 기록 모두 지우기</button></div>
     <p class="fine">사진과 내용은 암호화되어 있어 네 자리를 눌러야만 열려요. 3번 틀리면 1시간 동안 잠겨요. 10분 넘게 화면을 떠나 있으면 자동으로 잠겨요. 게임 기록은 이 기기에만 저장돼요.</p>`, () => {
+    $$('#meSeg button').forEach(x => x.onclick = () => { st.set('me', x.dataset.v); $$('#meSeg button').forEach(y => y.classList.toggle('on', y===x)); renderWish(); toast(`이 폰은 ${x.textContent}`); });
     $$('#thm button').forEach(x => x.onclick = () => { st.set('theme', x.dataset.t); applyTheme(x.dataset.t); $$('#thm button').forEach(y => y.classList.toggle('on', y===x)); });
     $('#sOk').onclick = () => { st.set('names', [$('#s1').value.trim() || a, $('#s2').value.trim() || b]); const ok = v => /^\d{2}-\d{2}$/.test(v) ? v : ''; st.set('bdays', {A: ok($('#b1').value.trim()), B: ok($('#b2').value.trim())}); renderEvents(); closeSheet(); renderHome(); renderQuiz(); renderAwards(); renderBucket(); renderWish(); toast('저장했어요'); };
     $('#sLock').onclick = lockNow;

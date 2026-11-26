@@ -879,3 +879,11 @@ em.both{display:inline-block;font-style:normal;font-family:'Pretendard Variable'
 .masonry2 .im.err:after{content:'다시 눌러 열기';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--mute)}
 .masonry2 button span{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;background:linear-gradient(transparent,rgba(10,8,7,.55));color:#fff;font-family:var(--pen);font-size:19px;text-align:left}
 .polar .im:not(.ld){background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.6) 50%,transparent 70%);background-size:200% 100%;animation:shim 1.2s linear infinite}
+.who-am-i{position:fixed;inset:0;z-index:70;background:var(--night);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.who-in{position:relative;text-align:center;padding:24px;width:100%;max-width:400px}
+.who-pick{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:36px}
+.who-pick button{border-radius:26px;padding:26px 10px 20px;background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;border:1.5px solid rgba(255,255,255,.12);transition:all .3s var(--ease)}
+.who-pick button.on{transform:scale(1.05);border-color:var(--blush);background:rgba(255,255,255,.18)}
+.who-pick .av{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;background:linear-gradient(150deg,var(--c4a,#a3b1a4),var(--c4b,#6f8072))}
+.who-pick .av.b{background:linear-gradient(150deg,var(--c1a,#d27d70),var(--c1b,#b4564b))}
+.who-pick b{font-size:19px;font-weight:800}
