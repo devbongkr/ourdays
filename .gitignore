@@ -1,0 +1,6 @@
+build/
+*.jpg
+!src/*.jpg
+
+.secret
+_이력/
