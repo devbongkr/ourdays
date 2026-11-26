@@ -556,7 +556,7 @@ function eventList(){
   const sm = mid(startStr()); let yrs = today.getFullYear() - sm.getFullYear(); let ad = new Date(sm); ad.setFullYear(sm.getFullYear()+yrs); if (ad < today) { yrs++; ad = new Date(sm); ad.setFullYear(sm.getFullYear()+yrs); }
   if (yrs > 0) out.push({id:'y'+yrs, kind:'year', t:`${yrs}주년`, date:ad, theme:'gold'});
   [['xmas','크리스마스','12-25','green'],['newyear','새해','01-01','night'],['valentine','발렌타인데이','02-14','rose'],['white','화이트데이','03-14','sky'],['pepero','빼빼로데이','11-11','gold']].forEach(([id,t,md,th]) => out.push({id, kind:id, t, date:nextMD(md), theme:th}));
-  const bd = bdays(); if (bd.A) out.push({id:'bdA', kind:'bday', who:'A', t:`${a} 생일`, date:nextMD(bd.A), theme:'sky'}); if (bd.B) out.push({id:'bdB', kind:'bday', who:'B', t:`${b} 생일`, date:nextMD(bd.B), theme:'rose'});
+  const bd = bdays(), by = D.byear || {}; const bt = (k, nm, md) => { const dt = nextMD(md); const age = by[k] ? dt.getFullYear() - by[k] : 0; return {id:'bd'+k, kind:'bday', who:k, t: age ? `${nm} ${age}번째 생일` : `${nm} 생일`, date:dt, theme: k==='A'?'sky':'rose'}; }; if (bd.A) out.push(bt('A', a, bd.A)); if (bd.B) out.push(bt('B', b, bd.B));
   return out.map(e => ({...e, dd: Math.round((e.date - today)/864e5)})).sort((x,y) => x.dd - y.dd);
 }
 const EVP = {
