@@ -7,6 +7,9 @@ const ub64 = s => { s = s.replace(/-/g,'+').replace(/_/g,'/'); while (s.length %
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'od:';
 const st = { get(k,d){ try{ const v = localStorage.getItem(LS+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem(LS+k, JSON.stringify(v)); }, del(k){ localStorage.removeItem(LS+k); } };
+const THEMES = {cherry:['체리 팝','#fff6f7'], lavender:['버터 라벤더','#f7f5ff'], cobalt:['코발트 라임','#f4f7ff'], classic:['클래식','#f4eee6']};
+function applyTheme(t){ if (!THEMES[t]) t = 'cherry'; document.documentElement.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'classic' ? '#14110f' : '#0b0b10'; }
+applyTheme(st.get('theme', 'cherry'));
 const MAX_TRY = 3, LOCK_MS = 60*60*1000, IDLE_MS = 10*60*1000;
 const ic = {
   check:'<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
@@ -678,9 +681,10 @@ function closeSheet(){ $('#sheet').classList.add('hidden'); }
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 function settings(){
   const [a,b] = names();
-  sheet(`<h3>설정</h3><div class="field"><label>나</label><input id="s1" value="${esc(a)}" maxlength="10"></div><div class="field"><label>너</label><input id="s2" value="${esc(b)}" maxlength="10"></div><div class="two-f"><div class="field"><label>${esc(a)} 생일</label><input id="b1" placeholder="MM-DD" value="${bdays().A||''}" maxlength="5" inputmode="numeric"></div><div class="field"><label>${esc(b)} 생일</label><input id="b2" placeholder="MM-DD" value="${bdays().B||''}" maxlength="5" inputmode="numeric"></div></div>
+  sheet(`<h3>설정</h3><div class="field"><label>색 테마</label><div class="themes" id="thm">${Object.entries(THEMES).map(([k,v]) => `<button data-t="${k}" class="${(st.get('theme','cherry'))===k?'on':''}"><span class="sw ${k}"><i></i><i></i><i></i><i></i></span>${v[0]}</button>`).join('')}</div></div><div class="field"><label>나</label><input id="s1" value="${esc(a)}" maxlength="10"></div><div class="field"><label>너</label><input id="s2" value="${esc(b)}" maxlength="10"></div><div class="two-f"><div class="field"><label>${esc(a)} 생일</label><input id="b1" placeholder="MM-DD" value="${bdays().A||''}" maxlength="5" inputmode="numeric"></div><div class="field"><label>${esc(b)} 생일</label><input id="b2" placeholder="MM-DD" value="${bdays().B||''}" maxlength="5" inputmode="numeric"></div></div>
     <div class="sheet-acts"><button class="primary" id="sOk">저장</button><button id="sLock">지금 잠그기</button><button class="danger" id="sReset">게임 기록 초기화</button><button class="danger" id="sForget">이 기기 기록 모두 지우기</button></div>
     <p class="fine">사진과 내용은 암호화되어 있어 네 자리를 눌러야만 열려요. 3번 틀리면 1시간 동안 잠겨요. 10분 넘게 화면을 떠나 있으면 자동으로 잠겨요. 게임 기록은 이 기기에만 저장돼요.</p>`, () => {
+    $$('#thm button').forEach(x => x.onclick = () => { st.set('theme', x.dataset.t); applyTheme(x.dataset.t); $$('#thm button').forEach(y => y.classList.toggle('on', y===x)); });
     $('#sOk').onclick = () => { st.set('names', [$('#s1').value.trim() || a, $('#s2').value.trim() || b]); const ok = v => /^\d{2}-\d{2}$/.test(v) ? v : ''; st.set('bdays', {A: ok($('#b1').value.trim()), B: ok($('#b2').value.trim())}); renderEvents(); closeSheet(); renderHome(); renderQuiz(); renderAwards(); renderBucket(); renderWish(); toast('저장했어요'); };
     $('#sLock').onclick = lockNow;
     $('#sReset').onclick = () => { if (confirm('퀴즈·카드·어워즈·버킷리스트·체크 기록을 지울까요?')) { ['quiz','cards','aw','bk','done','prep'].forEach(k => st.del(k)); lockNow(); } };
