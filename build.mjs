@@ -4,7 +4,7 @@ import { webcrypto as C } from 'node:crypto';
 import fs from 'node:fs'; import path from 'node:path';
 const pw = process.argv[2]; if (!pw) { console.error('암호를 인자로 주세요'); process.exit(1); }
 const root = path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1'));
-const out = path.join(root, 'docs'); fs.mkdirSync(path.join(out, 'p'), { recursive: true }); for (const f of fs.readdirSync(path.join(out, 'p'))) fs.unlinkSync(path.join(out, 'p', f));
+const out = process.env.OUT ? path.resolve(process.env.OUT) : path.join(root, 'docs'); fs.mkdirSync(path.join(out, 'p'), { recursive: true }); for (const f of fs.readdirSync(path.join(out, 'p'))) fs.unlinkSync(path.join(out, 'p', f));
 const secF = path.join(root, '.secret'); if (!fs.existsSync(secF)) fs.writeFileSync(secF, Buffer.from(C.getRandomValues(new Uint8Array(32))).toString('base64url'));
 const pep = fs.readFileSync(secF, 'utf8').trim();
 const saltF = path.join(root, '.salt'); if (!fs.existsSync(saltF)) fs.writeFileSync(saltF, Buffer.from(C.getRandomValues(new Uint8Array(16))).toString('base64')); const salt = new Uint8Array(Buffer.from(fs.readFileSync(saltF, 'utf8').trim(), 'base64')); const iter = 600000;

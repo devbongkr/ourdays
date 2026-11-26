@@ -474,7 +474,7 @@ function renderBucket(){
     return;
   }
   if (!cur) {
-    box.innerHTML = `<div class="env-pair">${env('A')}${env('B')}</div><p class="bucket-intro center">밤에 케이크 앞에서 같이 열어요</p><button class="open-btn" id="bkOpen">길게 눌러서 같이 열기</button>`;
+    box.innerHTML = `<div class="env-pair">${env('A')}${env('B')}</div><p class="bucket-intro center">밤에 호텔에서 같이 열어요</p><button class="open-btn" id="bkOpen">길게 눌러서 같이 열기</button>`;
     const ob = $('#bkOpen'); let t; const go1 = () => { ob.classList.add('hold'); ob.textContent = '열리는 중…'; t = setTimeout(() => { s.open = true; s.rev = 0; save(); burst(); renderBucket(); }, 900); }; const stop = () => { clearTimeout(t); ob.classList.remove('hold'); ob.textContent = '길게 눌러서 같이 열기'; };
     ob.addEventListener('pointerdown', go1); ob.addEventListener('pointerup', stop); ob.addEventListener('pointerleave', stop);
     return;
@@ -690,7 +690,7 @@ function ten(){
   const render = () => {
     if (who === 'END') { const da = Math.abs(res.A-10), db = Math.abs(res.B-10); if (!res.rec) { res.rec = 1; recordGame('ten', da, db); } const win = da === db ? null : (da < db ? 'A' : 'B'), lose = win === 'A' ? 'B' : 'A';
       $('#ten').innerHTML = `<p class="bal-k">${win ? `${esc(win==='A'?a:b)} 승리!` : '무승부'}</p><div class="bal-r"><div><small>${esc(a)}</small><b>${res.A.toFixed(2)}초</b></div><div><small>${esc(b)}</small><b>${res.B.toFixed(2)}초</b></div></div>${win ? loserWish(lose==='A'?a:b) : ''}<button class="pill soft" id="tenAgain">한 판 더</button>`;
-      if (win) { burst(); bindLoser(lose, '10초 게임 승자 소원 하나'); } $('#tenAgain').onclick = () => { who = 'A'; render(); }; return; }
+      if (win) { burst(); bindLoser(lose, '10초 게임 승자 소원 하나'); } $('#tenAgain').onclick = () => { who = 'A'; delete res.A; delete res.B; res.rec = 0; render(); }; return; }
     const nm = who === 'A' ? a : b;
     $('#ten').innerHTML = `<p class="bal-k">${esc(nm)} 차례</p><div class="ten-clock" id="tc">0.00</div><p class="bal-s">3초가 지나면 숫자가 사라져요. 정확히 10초에 멈춰요</p><button class="ten-btn" id="tb">시작</button>`;
     let running = false;

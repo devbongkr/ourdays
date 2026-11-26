@@ -6,3 +6,4 @@ build/
 _이력/
 tools/
 .salt
+_test/
