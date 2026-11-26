@@ -261,36 +261,80 @@ function renderQuiz(){
   $('#qBack').onclick = () => { if (!q.i) return; q.i--; delete q.r[q.i]; st.set('quiz', q); renderQuiz(); };
 }
 
-/* ================= CARDS (fast flow) ================= */
-const allCards = () => D.cards.concat(st.get('myCards', []));
+/* ================= CARDS (30분 플레이) ================= */
+const DECKS = {
+  '추억': ['나를 처음 봤을 때 첫인상은 어땠어?','"아, 이 사람이다" 싶었던 순간은 언제야?','1000일 중에 제일 다시 돌아가고 싶은 하루는?','우리가 제일 많이 웃었던 날은 언제였을까?','처음 손잡았던 날 기억나? 그때 무슨 생각했어?','우리 첫 여행에서 제일 기억에 남는 장면은?','나한테 처음 반한 포인트는 뭐야?','사귀기 전에 나 때문에 설렜던 순간 있어?','우리가 처음 싸웠던 날 기억나? 지금 생각하면?','내가 해준 것 중에 아직도 기억나는 작은 일은?','같이 먹은 음식 중에 최고의 한 끼는?','우리 사진 중에 제일 좋아하는 사진은?','연애 초반의 나와 지금의 나, 뭐가 달라졌어?','나랑 있을 때 제일 편했던 순간은?','우리만 아는 웃긴 사건 하나 꺼내봐'],
+  '설렘': ['요즘 나한테 제일 설렜던 순간은?','나만 아는 너의 귀여운 모습은?','내가 어떤 옷 입었을 때 제일 좋아?','나를 한 단어로 표현하면?','나한테 들었던 말 중에 제일 좋았던 말은?','내 목소리가 제일 좋을 때는 언제야?','지금 나한테 해주고 싶은 말 한마디','나랑 데이트하기 전날 무슨 생각해?','내가 제일 멋있어 보였던 순간은?','우리 커플을 노래 제목으로 표현하면?','나한테 한 번 더 듣고 싶은 말이 있다면?','오늘 내 모습 중에 제일 좋은 점은?','내 습관 중에 은근 좋아하는 거 있어?','나 생각하면 떠오르는 색깔은?'],
+  '솔직': ['말은 못 했지만 고마웠던 순간이 있어?','나한테 서운했는데 말 못 했던 적 있어?','나한테 바라는 거 딱 하나만 말해봐','우리가 더 잘 맞으려면 뭘 하면 좋을까?','싸울 때 내가 어떻게 해주면 빨리 풀려?','요즘 제일 힘든 거 하나만 말해줄래?','내가 고쳤으면 하는 작은 습관 하나','내가 몰라줘서 아쉬웠던 노력이 있어?','나 때문에 생긴 너의 새로운 습관이나 취향은?','나랑 있으면서 포기한 거 있어?','요즘 나한테 제일 고마운 건?','혼자만의 시간이 필요할 땐 어떻게 말해줄래?','우리 연애에서 꼭 지키고 싶은 규칙 하나'],
+  '미래': ['10년 뒤 우리는 어떤 하루를 보내고 있을까?','같이 살게 되면 꼭 하고 싶은 것은?','우리 집 인테리어 하나만 정한다면?','같이 키우고 싶은 반려동물은?','5년 안에 같이 가고 싶은 나라는?','나이 들어서 같이 하고 싶은 취미는?','우리 둘이 가게를 낸다면 무슨 가게?','내년 이맘때 우리는 뭐 하고 있을까?','우리만의 기념일 전통 하나 만든다면?','언젠가 같이 배우고 싶은 것은?','우리 아이가 생긴다면 닮았으면 하는 내 모습은?','은퇴하면 어디서 살고 싶어?'],
+  '취향': ['무인도에 딱 하나 가져간다면?','평생 한 가지 음식만 먹는다면?','초능력 하나 가질 수 있다면?','다시 태어나면 뭘로 태어나고 싶어?','제일 좋아하는 계절과 이유는?','최근에 빠진 노래 하나 들려줘','인생 영화 하나만 고른다면?','돈 걱정 없으면 하루를 어떻게 보낼래?','스트레스 풀리는 나만의 방법은?','요즘 갖고 싶은 거 하나','어릴 때 꿈은 뭐였어?','제일 자신 있는 요리는?','혼자 가장 하고 싶은 여행지는?'],
+  '상상': ['우리가 처음부터 친구였다면 어땠을까?','하루 동안 서로 몸이 바뀌면 뭐 할래?','타임머신이 있다면 우리 언제로 갈래?','내가 연예인이라면 어떤 장르일 것 같아?','우리 연애가 드라마라면 제목은?','우리 둘이 좀비 세상에서 살아남는다면 역할은?','내가 동물이라면 뭘 것 같아?','우리 커플 굿즈를 만든다면?','1억이 생기면 우리 뭐 할까?','나를 게임 캐릭터로 만들면 스킬은?']
+};
+const MISSIONS = ['10초 동안 눈 마주치기 (웃으면 다시)','서로 칭찬 3개씩 번갈아 말하기','지금 바로 셀카 한 장 찍기','상대 손 잡고 우리 노래 한 소절','상대가 고른 이모티콘으로만 대화 1분','서로의 첫인상 성대모사 하기','지금 상대에게 소원권 1장 발급하기','"사랑해"를 3가지 말투로 말하기','상대의 좋은 점을 5초 안에 3개','오늘 데이트 베스트 순간 하나씩','서로 별명 새로 지어주기','30초 동안 꼭 안아주기'];
+const deckCards = cat => cat === '전체' ? Object.entries(DECKS).flatMap(([c,l]) => l.map(q => ({c, q}))).concat(st.get('myCards', []).map(q => ({c:'우리', q})))
+  : cat === '우리' ? st.get('myCards', []).map(q => ({c:'우리', q})) : (DECKS[cat] || []).map(q => ({c:cat, q}));
+const allCards = () => deckCards('전체').map(x => x.q);
 function renderCards(){
-  const [a,b] = names(), box = $('#p-cards'), c = st.get('cards', {seen:[], cur:null}), all = allCards(), log = st.get('cardLog', {});
-  box.innerHTML = `<div class="deck" id="deck"><div class="dcard back2"><div class="face front"></div></div><div class="dcard back1"><div class="face front"></div></div>
-    <div class="dcard" id="top"><div class="face front"><div class="orn">us</div><p>QUESTION CARD</p><small>눌러서 한 장 뽑기</small></div><div class="face backf"><p class="no" id="cNo"></p><h3 id="cQ"></h3></div></div></div>
+  const [a,b] = names(), box = $('#p-cards');
+  const c = st.get('cards2', {cat:'전체', seen:{}, cur:null, n:0, m:0, pass:3, first:'B', mission:null});
+  const cats = ['전체', ...Object.keys(DECKS), ...(st.get('myCards', []).length ? ['우리'] : [])];
+  const list = deckCards(c.cat); c.seen[c.cat] = c.seen[c.cat] || [];
+  const nm = k => k === 'A' ? a : b;
+  box.innerHTML = `<div class="deck-cats" id="dCats">${cats.map(k => `<button data-c="${k}" class="${k===c.cat?'on':''}">${k}<em>${deckCards(k).length}</em></button>`).join('')}</div>
+    <div class="play-stat"><span><b>${c.n}</b>장 나눴어요</span><span><b>${c.m}</b>개 미션</span><span>패스 <b>${c.pass}</b></span></div>
+    <div class="deck" id="deck"><div class="dcard back2"><div class="face front"></div></div><div class="dcard back1"><div class="face front"></div></div>
+      <div class="dcard" id="top"><div class="face front"><div class="orn">us</div><p>QUESTION CARD</p><small>눌러서 한 장 뽑기</small></div><div class="face backf" id="cBack"><span class="c-tag" id="cTag"></span><p class="no" id="cNo"></p><h3 id="cQ"></h3><p class="c-first" id="cFirst"></p></div></div></div>
     <div class="ans-row hidden" id="ansRow">
-      <form class="quick sm" data-k="A" autocomplete="off"><span>${esc(a)}</span><input maxlength="60" placeholder="한 줄 대답" enterkeyhint="next"><button aria-label="저장"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button></form>
-      <form class="quick sm" data-k="B" autocomplete="off"><span>${esc(b)}</span><input maxlength="60" placeholder="한 줄 대답" enterkeyhint="done"><button aria-label="저장"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></button></form>
+      <form class="quick sm" data-k="A" autocomplete="off"><span>${esc(a)}</span><input maxlength="80" placeholder="한 줄 대답" enterkeyhint="next"><button type="button" class="star" data-star="A" aria-label="명대사">★</button></form>
+      <form class="quick sm" data-k="B" autocomplete="off"><span>${esc(b)}</span><input maxlength="80" placeholder="한 줄 대답" enterkeyhint="done"><button type="button" class="star" data-star="B" aria-label="명대사">★</button></form>
     </div>
-    <div class="deck-ft"><button class="pill" id="cNext">다음 카드 →</button><button class="pill soft" id="cAdd">+ 질문</button></div><p class="deck-left" id="cLeft"></p>
-    <button class="link-btn" id="cLog">우리의 대답 모아보기 (${Object.keys(log).length})</button>`;
-  const top = $('#top');
-  const left = () => { const l = all.length - c.seen.length; $('#cLeft').textContent = l > 0 ? `남은 카드 ${l}장 · 카드를 옆으로 밀어도 넘어가요` : '모든 카드를 봤어요 · 다음을 누르면 다시 섞어요'; };
-  const fill = () => { $('#cNo').textContent = `Q. ${String(c.cur+1).padStart(2,'0')}`; $('#cQ').textContent = all[c.cur]; $('#ansRow').classList.remove('hidden'); const L = st.get('cardLog', {})[all[c.cur]] || {}; $$('#ansRow form').forEach(f => { const v = L[f.dataset.k] || ''; f.querySelector('input').value = v; f.classList.toggle('saved', !!v); }); };
-  const draw = () => {
-    let pool = all.map((_,i) => i).filter(i => !c.seen.includes(i)); if (!pool.length) { c.seen = []; pool = all.map((_,i) => i); }
-    const pick = pool[Math.floor(Math.random()*pool.length)];
-    if (top.classList.contains('flip')) { top.classList.add('out'); setTimeout(() => { top.style.transition = 'none'; top.classList.remove('out','flip'); void top.offsetWidth; top.style.transition = ''; c.cur = pick; c.seen.push(pick); st.set('cards', c); fill(); left(); setTimeout(() => top.classList.add('flip'), 40); }, 380); }
-    else { c.cur = pick; c.seen.push(pick); st.set('cards', c); fill(); left(); top.classList.add('flip'); }
+    <div class="mission-act hidden" id="misAct"><button class="pill rose" id="misDone">했어요!</button><button class="pill soft" id="misSkip">다음에</button></div>
+    <div class="deck-ft"><button class="pill" id="cNext">다음 카드 →</button><button class="pill soft" id="cPass">패스</button><button class="pill soft sq" id="cAdd" aria-label="질문 추가">+</button></div>
+    <p class="deck-left" id="cLeft"></p>
+    <div class="deck-links"><button class="link-btn" id="cLog">우리의 대답 (${Object.keys(st.get('cardLog', {})).length})</button><button class="link-btn" id="cStar">명대사 (${st.get('stars', []).length})</button><button class="link-btn" id="cReset">새로 시작</button></div>`;
+  const top = $('#top'), save = () => st.set('cards2', c);
+  const left = () => { const l = list.length - c.seen[c.cat].length; $('#cLeft').textContent = !list.length ? '이 카테고리에 카드가 없어요' : l > 0 ? `${c.cat} 남은 카드 ${l}장 · 카드를 옆으로 밀어도 넘어가요` : `${c.cat} 카드를 다 봤어요 · 다음을 누르면 다시 섞어요`; };
+  const showQ = () => {
+    $('#cBack').classList.toggle('mis', !!c.mission);
+    if (c.mission) { $('#cTag').textContent = 'MISSION'; $('#cNo').textContent = '둘이 같이'; $('#cQ').textContent = c.mission; $('#cFirst').textContent = ''; $('#ansRow').classList.add('hidden'); $('#misAct').classList.remove('hidden'); return; }
+    const it = c.cur; if (!it) return;
+    $('#cTag').textContent = it.c; $('#cNo').textContent = `No. ${String(c.n).padStart(2,'0')}`; $('#cQ').textContent = it.q;
+    $('#cFirst').textContent = `${nm(c.first)}${josa(nm(c.first),'이','가')} 먼저 대답해요`;
+    $('#misAct').classList.add('hidden'); $('#ansRow').classList.remove('hidden');
+    const L = st.get('cardLog', {})[it.q] || {}; const S = st.get('stars', []);
+    const order = c.first === 'A' ? ['A','B'] : ['B','A'];
+    const rows = $$('#ansRow form'); order.forEach((k,i) => { const f = rows.find(r => r.dataset.k === k); $('#ansRow').appendChild(f); });
+    $$('#ansRow form').forEach(f => { const v = L[f.dataset.k] || ''; f.querySelector('input').value = v; f.classList.toggle('saved', !!v); f.querySelector('.star').classList.toggle('on', S.some(s => s.q === it.q && s.k === f.dataset.k)); });
+  };
+  const flipTo = fn => { if (top.classList.contains('flip')) { top.classList.add('out'); setTimeout(() => { top.style.transition = 'none'; top.classList.remove('out','flip'); void top.offsetWidth; top.style.transition = ''; fn(); showQ(); setTimeout(() => top.classList.add('flip'), 40); }, 360); } else { fn(); showQ(); top.classList.add('flip'); } };
+  const draw = (counted = true) => {
+    if (!list.length) return toast('카드가 없어요');
+    flipTo(() => {
+      if (counted && c.n > 0 && c.n % 6 === 0 && !c.mission && c.lastMis !== c.n) { c.mission = MISSIONS[Math.floor(Math.random()*MISSIONS.length)]; c.lastMis = c.n; save(); return; }
+      c.mission = null;
+      let pool = list.filter(x => !c.seen[c.cat].includes(x.q)); if (!pool.length) { c.seen[c.cat] = []; pool = list; }
+      const pick = pool[Math.floor(Math.random()*pool.length)];
+      c.cur = pick; c.seen[c.cat].push(pick.q); if (counted) { c.n++; c.first = c.first === 'A' ? 'B' : 'A'; } save();
+    });
+    setTimeout(() => { const s = $('.play-stat'); if (s) s.innerHTML = `<span><b>${c.n}</b>장 나눴어요</span><span><b>${c.m}</b>개 미션</span><span>패스 <b>${c.pass}</b></span>`; }, 400);
   };
   top.onclick = () => { if (!top.classList.contains('flip')) draw(); };
   let x0 = null; top.addEventListener('touchstart', e => x0 = e.touches[0].clientX, {passive:true}); top.addEventListener('touchend', e => { if (x0 != null && Math.abs(e.changedTouches[0].clientX - x0) > 50 && top.classList.contains('flip')) draw(); x0 = null; });
-  $$('#ansRow form').forEach((f, idx) => f.onsubmit = e => { e.preventDefault(); const v = f.querySelector('input').value.trim(); const L = st.get('cardLog', {}); const k = all[c.cur]; L[k] = L[k] || {}; L[k][f.dataset.k] = v; L[k].t = Date.now(); st.set('cardLog', L); f.classList.toggle('saved', !!v);
-    const nxt = $$('#ansRow form')[idx+1]; if (nxt) nxt.querySelector('input').focus(); else { f.querySelector('input').blur(); setTimeout(draw, 250); } });
-  $('#cNext').onclick = draw;
-  $('#cAdd').onclick = () => sheet(`<h3>우리만의 질문</h3><form id="nqF" class="quick" autocomplete="off"><input id="nq" maxlength="60" placeholder="예: 우리 다음 여행은 어디로?"><button aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>`, () => { $('#nq').focus(); $('#nqF').onsubmit = e => { e.preventDefault(); const v = $('#nq').value.trim(); if (!v) return; const m = st.get('myCards', []); m.push(v); st.set('myCards', m); closeSheet(); toast('카드에 넣었어요'); renderCards(); }; });
+  $$('#dCats button').forEach(x => x.onclick = () => { c.cat = x.dataset.c; c.mission = null; c.cur = null; save(); renderCards(); });
+  $$('#ansRow form').forEach(f => f.onsubmit = e => { e.preventDefault(); if (!c.cur) return; const v = f.querySelector('input').value.trim(); const L = st.get('cardLog', {}); const k = c.cur.q; L[k] = L[k] || {}; L[k][f.dataset.k] = v; L[k].t = Date.now(); st.set('cardLog', L); f.classList.toggle('saved', !!v);
+    const fs2 = $$('#ansRow form'), idx = fs2.indexOf(f), nxt = fs2[idx+1]; if (nxt) nxt.querySelector('input').focus(); else { f.querySelector('input').blur(); setTimeout(() => draw(), 250); } });
+  $$('#ansRow .star').forEach(s => s.onclick = () => { if (!c.cur) return; const k = s.dataset.star, inp = s.parentElement.querySelector('input'), v = inp.value.trim(); if (!v) return toast('대답을 먼저 써요'); let S = st.get('stars', []); const ex = S.findIndex(x => x.q === c.cur.q && x.k === k); if (ex >= 0) { S.splice(ex,1); s.classList.remove('on'); } else { S.push({q:c.cur.q, k, a:v, t:Date.now()}); s.classList.add('on'); toast('명대사로 저장했어요'); } st.set('stars', S); });
+  $('#misDone').onclick = () => { c.m++; c.mission = null; save(); burst(); draw(false); };
+  $('#misSkip').onclick = () => { c.mission = null; save(); draw(false); };
+  $('#cNext').onclick = () => draw();
+  $('#cPass').onclick = () => { if (!top.classList.contains('flip') || c.mission) return draw(); if (c.pass <= 0) return toast('패스를 다 썼어요'); c.pass--; save(); toast(`패스! 남은 패스 ${c.pass}`); draw(false); };
+  $('#cAdd').onclick = () => sheet(`<h3>우리만의 질문</h3><form id="nqF" class="quick" autocomplete="off"><input id="nq" maxlength="60" placeholder="예: 우리 다음 여행은 어디로?"><button aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form><p class="fine">'우리' 카테고리에 모여요</p>`, () => { $('#nq').focus(); $('#nqF').onsubmit = e => { e.preventDefault(); const v = $('#nq').value.trim(); if (!v) return; const m = st.get('myCards', []); m.push(v); st.set('myCards', m); closeSheet(); toast('카드에 넣었어요'); renderCards(); }; });
   $('#cLog').onclick = () => { const L = st.get('cardLog', {}); const ks = Object.keys(L).sort((x,y) => (L[y].t||0) - (L[x].t||0));
     sheet(`<h3>우리의 대답</h3>${ks.length ? ks.map(k => `<div class="log"><p>${esc(k)}</p>${L[k].A?`<div><small>${esc(a)}</small><b>${esc(L[k].A)}</b></div>`:''}${L[k].B?`<div><small>${esc(b)}</small><b>${esc(L[k].B)}</b></div>`:''}</div>`).join('') : '<p class="fine">아직 남긴 대답이 없어요</p>'}`); };
-  if (c.cur != null && all[c.cur]) { fill(); top.classList.add('flip'); }
+  $('#cStar').onclick = () => { const S = st.get('stars', []).slice().reverse();
+    sheet(`<h3>오늘의 명대사</h3>${S.length ? S.map(s => `<div class="quote"><b>“${esc(s.a)}”</b><span>${esc(nm(s.k))} · ${esc(s.q)}</span></div>`).join('') : '<p class="fine">대답 옆 ★을 누르면 여기에 모여요</p>'}`); };
+  $('#cReset').onclick = () => { if (!confirm('카드 진행(장수·패스·미션)을 새로 시작할까요? 대답 기록은 남아요')) return; st.set('cards2', {cat:c.cat, seen:{}, cur:null, n:0, m:0, pass:3, first:'B', mission:null}); renderCards(); };
+  if (c.mission || (c.cur && c.cur.q)) { showQ(); top.classList.add('flip'); }
   left();
 }
 
@@ -333,37 +377,103 @@ function renderAwards(){
   $('#awSkipAll').onclick = () => { st.set('awI', N); renderAwards(); };
 }
 
-/* ================= BUCKET (fast flow) ================= */
+/* ================= NEXT 1000 (30분 플레이) ================= */
+const IDEA_CATS = {
+  '여행': ['제주도 한 달 살기','일본 소도시 기차 여행','바다 보이는 숙소에서 일출 보기','캠핑카 타고 1박','유럽 크리스마스 마켓','국내 섬 투어','부모님 모시고 여행','오로라 보러 가기'],
+  '도전': ['같이 10km 마라톤 완주','스쿠버다이빙 자격증','번지점프 or 스카이다이빙','둘이 영상 브이로그 10편','커플 바디프로필','등산 100대 명산 5곳','서핑 배우기'],
+  '일상': ['매주 일요일 브런치 데이트','한 달에 한 번 편지 쓰기','같이 운동 루틴 만들기','동네 단골집 만들기','폰 없이 하루 보내기','같이 책 한 권씩 읽고 얘기하기'],
+  '기념': ['매년 같은 장소에서 사진 찍기','1주년마다 타임캡슐 편지','커플링 맞추기','우리만의 기념일 만들기','100일마다 작은 선물 교환'],
+  '배움': ['같이 요리 클래스','커플 댄스 배우기','도자기 원데이 클래스','외국어 하나 같이 공부','악기 하나씩 배워서 합주','와인 공부'],
+  '함께': ['같이 살 집 구하기','반려식물 키우기','양가 가족 모임','둘이 모은 돈으로 큰 선물','봉사활동 같이 하기','둘만의 플레이리스트 100곡']
+};
+const WHEN = [['soon','이번 계절'],['year','1년 안에'],['k','1000일 안에'],['some','언젠가']];
+const fuzzy = (x,y) => { const n = s => s.replace(/[^가-힣a-z0-9]/gi,''); const A = n(x), B = n(y); if (!A || !B) return false; if (A.includes(B) || B.includes(A)) return true; const bg = s => new Set([...Array(Math.max(0,s.length-1))].map((_,i) => s.slice(i,i+2))); const ba = bg(A), bb = bg(B); let k = 0; ba.forEach(v => { if (bb.has(v)) k++; }); return k >= 2 && k / Math.min(ba.size, bb.size) >= .5; };
 function renderBucket(){
   const [a,b] = names(), box = $('#p-bucket');
   const s = st.get('bk', {A:[], B:[], sA:false, sB:false, open:false, done:{}});
   ['A','B'].forEach(k => { s[k] = (s[k]||[]).filter(x => x && x.trim()); });
-  const nm = k => k === 'A' ? a : b;
-  if (s.open) {
-    const sec = k => `<div class="opened"><h4>${esc(nm(k))}의 다음 1000일</h4><ul>${s[k].map((x,i) => `<li data-d="${k}${i}" class="${s.done[k+i]?'on':''}"><i>${ic.check}</i><span>${esc(x)}</span></li>`).join('')}</ul></div>`;
-    box.innerHTML = `<p class="bucket-intro">이룬 건 눌러서 체크해요. 다음 기념일에 다시 열어봐요.</p>${sec('A')}${sec('B')}<button class="pill soft wide" id="bkCopy">텍스트로 복사해서 간직하기</button>`;
-    $$('#p-bucket [data-d]').forEach(l => l.onclick = () => { s.done[l.dataset.d] = !s.done[l.dataset.d]; st.set('bk', s); l.classList.toggle('on'); });
-    $('#bkCopy').onclick = async () => { const t = `우리의 다음 1000일 (${fmt(new Date())})\n\n[${a}]\n${s.A.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n[${b}]\n${s.B.map((x,i)=>`${i+1}. ${x}`).join('\n')}`; try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch(e) { prompt('복사해서 간직해요', t); } };
+  const nm = k => k === 'A' ? a : b, save = () => st.set('bk', s), MAX = 7;
+  const env = k => `<div class="env sm pop"><div class="wax">${ic.heart}</div><div class="lbl"><b>${esc(nm(k))}의 봉투</b><span>${s[k].length}개 봉인됨</span></div></div>`;
+
+  // 4) 완성된 우리 리스트
+  if (s.stage === 'list') {
+    const it = s.items, done = it.filter(x => x.done).length;
+    const grp = WHEN.map(([w,l]) => ({w, l, xs: it.map((x,i) => ({...x, i})).filter(x => x.when === w).sort((p,q) => (q.votes||0) - (p.votes||0))})).filter(g => g.xs.length);
+    box.innerHTML = `<div class="bk-head"><div><p class="eyebrow">OUR NEXT 1000</p><h3>우리의 다음 1000일</h3></div><div class="bk-prog"><b>${done}</b>/${it.length}</div></div>
+      <div class="progress"><div class="bar"><i id="bkBar"></i></div></div>
+      <button class="pill wide rose" id="bkPick">첫 번째로 할 것 뽑기</button>
+      ${grp.map(g => `<h4 class="sh4">${g.l}</h4><ul class="our-list">${g.xs.map(x => `<li data-i="${x.i}" class="${x.done?'on':''}"><i>${ic.check}</i><span>${esc(x.t)}</span>${x.both?'<em class="both">둘 다</em>':''}${x.votes?`<em class="v">♥${x.votes}</em>`:''}</li>`).join('')}</ul>`).join('')}
+      <div class="deck-links"><button class="link-btn" id="bkCopy">텍스트로 간직하기</button><button class="link-btn" id="bkBack">우선순위 다시 정하기</button><button class="link-btn" id="bkNew">새로 쓰기</button></div>`;
+    $('#bkBar').style.width = (it.length ? done/it.length*100 : 0) + '%';
+    $$('.our-list li').forEach(li => li.onclick = () => { const x = s.items[li.dataset.i]; x.done = !x.done; x.doneAt = x.done ? Date.now() : 0; save(); if (x.done) burst(); renderBucket(); });
+    $('#bkPick').onclick = () => { const pool = s.items.filter(x => !x.done); if (!pool.length) return toast('다 이뤘어요!'); const btn = $('#bkPick'); let k = 0; const spin = setInterval(() => { btn.textContent = pool[k++ % pool.length].t; }, 80); setTimeout(() => { clearInterval(spin); const w = pool.sort((p,q) => (q.votes||0)-(p.votes||0) + (Math.random()-.5)*2)[0]; btn.textContent = `→ ${w.t}`; burst(); }, 1800); };
+    $('#bkCopy').onclick = async () => { const t = `우리의 다음 1000일 (${fmt(new Date())})\n\n` + grp.map(g => `[${g.l}]\n` + g.xs.map(x => `${x.done?'✔':'·'} ${x.t}`).join('\n')).join('\n\n'); try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch(e) { prompt('복사해서 간직해요', t); } };
+    $('#bkBack').onclick = () => { s.stage = 'vote'; save(); renderBucket(); };
+    $('#bkNew').onclick = () => { if (!confirm('지금 리스트를 지우고 새로 쓸까요?')) return; st.set('bk', {A:[], B:[], sA:false, sB:false, open:false, done:{}}); renderBucket(); };
     return;
   }
+  // 3) 언제 할지
+  if (s.stage === 'when') {
+    const i = s.items.findIndex(x => !x.when);
+    if (i < 0) { s.stage = 'list'; save(); burst(); return renderBucket(); }
+    const x = s.items[i];
+    box.innerHTML = `<div class="aw-steps">${s.items.map((y,k) => `<i class="${k===i?'on':y.when?'ok':''}"></i>`).join('')}</div>
+      <div class="flow-card when-card"><p class="q-who">${i+1} / ${s.items.length} · 언제 할까?</p><h3>${esc(x.t)}</h3><div class="when-btns">${WHEN.map(([w,l]) => `<button data-w="${w}">${l}</button>`).join('')}</div></div>
+      <div class="navrow"><button id="wBack">${i ? '이전' : ''}</button><button id="wAll">나머지는 '언젠가'로</button></div>`;
+    $$('.when-btns button').forEach(btn => btn.onclick = () => { x.when = btn.dataset.w; save(); $('.when-card').classList.add('fly-ok'); setTimeout(renderBucket, 300); });
+    $('#wBack').onclick = () => { if (i) { s.items[i-1].when = ''; save(); renderBucket(); } };
+    $('#wAll').onclick = () => { s.items.forEach(y => { if (!y.when) y.when = 'some'; }); save(); renderBucket(); };
+    return;
+  }
+  // 2) 둘이 하트로 고르기
+  if (s.stage === 'vote') {
+    box.innerHTML = `<div class="flow-card"><p class="q-who">합친 리스트 ${s.items.length}개 · 하고 싶은 것에 각자 하트</p><h3>제일 먼저 하고 싶은 건?</h3>
+      <ul class="vote-list">${s.items.map((x,i) => `<li><span>${esc(x.t)}${x.both?'<em class="both">둘 다 씀</em>':''}<small>${x.from==='AB'?'':esc(nm(x.from))}</small></span><button data-v="A" data-i="${i}" class="${x.vA?'on':''}">${esc(a.slice(0,2))}♥</button><button data-v="B" data-i="${i}" class="${x.vB?'on':''}">${esc(b.slice(0,2))}♥</button></li>`).join('')}</ul>
+      <button class="pill wide" id="vNext">언제 할지 정하기 →</button></div>`;
+    $$('.vote-list button').forEach(btn => btn.onclick = () => { const x = s.items[btn.dataset.i], k = 'v' + btn.dataset.v; x[k] = !x[k]; x.votes = (x.vA?1:0) + (x.vB?1:0) + (x.both?1:0); save(); btn.classList.toggle('on', x[k]); if (x.vA && x.vB) toast('둘 다 하트!'); });
+    $('#vNext').onclick = () => { s.items.sort((p,q) => (q.votes||0) - (p.votes||0)); s.items.forEach(x => x.when = x.when || ''); s.stage = 'when'; save(); renderBucket(); };
+    return;
+  }
+  // 1) 번갈아 하나씩 공개
+  if (s.open) {
+    const seq = []; for (let i = 0; i < Math.max(s.A.length, s.B.length); i++) { if (s.A[i]) seq.push(['A', s.A[i]]); if (s.B[i]) seq.push(['B', s.B[i]]); }
+    s.rev = s.rev || 0;
+    const shown = seq.slice(0, s.rev);
+    const matches = []; s.A.forEach(x => s.B.forEach(y => { if (fuzzy(x,y)) matches.push([x,y]); }));
+    box.innerHTML = `<p class="bucket-intro center">한 장씩 번갈아 열어요 · ${s.rev}/${seq.length}</p>
+      <div class="reveal-list">${shown.map(([k,t], i) => { const m = matches.some(([x,y]) => x===t || y===t); return `<div class="rv-item ${k} ${m?'match':''} ${i===s.rev-1?'new':''}"><small>${esc(nm(k))}</small><b>${esc(t)}</b>${m?'<em>둘 다 썼어요!</em>':''}</div>`; }).join('')}</div>
+      ${s.rev < seq.length ? `<button class="open-btn" id="rvNext">${esc(nm(seq[s.rev][0]))}의 다음 소원 열기</button>` : `<div class="flow-card result"><div class="trophy">💞</div><h3>${matches.length ? `${matches.length}개가 통했어요` : '서로 다른 꿈이 가득'}</h3><p>이제 둘이 합쳐서 우선순위를 정해요</p><button class="pill rose" id="toVote">우리 리스트 만들기 →</button></div>`}`;
+    if (s.rev && matches.some(([x,y]) => x === seq[s.rev-1][1] || y === seq[s.rev-1][1])) burst();
+    const rn = $('#rvNext'); if (rn) rn.onclick = () => { s.rev++; save(); renderBucket(); setTimeout(() => { const l = $('.rv-item.new'); l && l.scrollIntoView({behavior:'smooth', block:'center'}); }, 50); };
+    const tv = $('#toVote'); if (tv) tv.onclick = () => { const items = []; const usedB = new Set();
+      s.A.forEach(x => { const mi = s.B.findIndex((y,j) => !usedB.has(j) && fuzzy(x,y)); if (mi >= 0) { usedB.add(mi); items.push({t:x, from:'AB', both:true, votes:1}); } else items.push({t:x, from:'A', votes:0}); });
+      s.B.forEach((y,j) => { if (!usedB.has(j)) items.push({t:y, from:'B', votes:0}); });
+      s.items = items; s.stage = 'vote'; save(); renderBucket(); };
+    return;
+  }
+  // 0) 각자 몰래 쓰기
   const cur = !s.sA ? 'A' : !s.sB ? 'B' : null;
-  const env = k => `<div class="env sm pop"><div class="wax">${ic.heart}</div><div class="lbl"><b>${esc(nm(k))}의 봉투</b><span>봉인됨</span></div></div>`;
   if (!cur) {
     box.innerHTML = `<div class="env-pair">${env('A')}${env('B')}</div><p class="bucket-intro center">밤에 케이크 앞에서 같이 열어요</p><button class="open-btn" id="bkOpen">길게 눌러서 같이 열기</button>`;
-    const ob = $('#bkOpen'); let t; const go1 = () => { ob.classList.add('hold'); ob.textContent = '열리는 중…'; t = setTimeout(() => { s.open = true; st.set('bk', s); burst(); renderBucket(); }, 900); }; const stop = () => { clearTimeout(t); ob.classList.remove('hold'); ob.textContent = '길게 눌러서 같이 열기'; };
+    const ob = $('#bkOpen'); let t; const go1 = () => { ob.classList.add('hold'); ob.textContent = '열리는 중…'; t = setTimeout(() => { s.open = true; s.rev = 0; save(); burst(); renderBucket(); }, 900); }; const stop = () => { clearTimeout(t); ob.classList.remove('hold'); ob.textContent = '길게 눌러서 같이 열기'; };
     ob.addEventListener('pointerdown', go1); ob.addEventListener('pointerup', stop); ob.addEventListener('pointerleave', stop);
     return;
   }
-  const other = cur === 'A' ? 'B' : 'A', list = s[cur];
+  const other = cur === 'A' ? 'B' : 'A', list = s[cur], icat = s.icat || '여행';
   box.innerHTML = `${s.sA ? `<div class="env-pair one">${env('A')}</div>` : ''}<div class="flow-card bk-card"><p class="q-who"><b>${esc(nm(cur))}</b>의 다음 1000일 · ${esc(nm(other))}${josa(nm(other),'은','는')} 보지 않기</p>
-     <h3>같이 하고 싶은 것 ${list.length}/5</h3>
+     <h3>같이 하고 싶은 것 ${list.length}/${MAX}</h3>
      <ul class="chips-list">${list.map((x,i) => `<li><span>${esc(x)}</span><button data-rm="${i}" aria-label="빼기">×</button></li>`).join('')}</ul>
-     ${list.length < 5 ? `<form class="quick" id="bkF" autocomplete="off"><input id="bkIn" maxlength="40" placeholder="${['예: 제주도 한 달 살기','예: 같이 요리 배우기','예: 커플 사진 매년 찍기','예: 둘이 마라톤 10km','마지막 하나!'][list.length]}" enterkeyhint="${list.length===4?'done':'next'}"><button aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>` : ''}
-     <button class="seal-btn" id="bkSeal" ${list.length ? '' : 'disabled'}>봉투에 넣고 봉인</button></div>`;
+     ${list.length < MAX ? `<form class="quick" id="bkF" autocomplete="off"><input id="bkIn" maxlength="40" placeholder="직접 쓰거나 아래에서 골라요" enterkeyhint="next"><button aria-label="추가"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form>
+       <div class="idea-box"><div class="idea-cats">${Object.keys(IDEA_CATS).map(k => `<button data-ic="${k}" class="${k===icat?'on':''}">${k}</button>`).join('')}<button data-ic="?" class="dice">🎲</button></div>
+       <div class="ideas">${IDEA_CATS[icat].filter(x => !list.includes(x)).map(x => `<button data-add="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div></div>` : ''}
+     <button class="seal-btn" id="bkSeal" ${list.length ? '' : 'disabled'}>봉투에 넣고 봉인 (${list.length}개)</button></div>`;
   const inp = $('#bkIn'); if (inp) setTimeout(() => inp.focus({preventScroll:true}), 50);
-  const f = $('#bkF'); if (f) f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; list.push(v); st.set('bk', s); renderBucket(); };
-  $$('#p-bucket [data-rm]').forEach(x => x.onclick = () => { list.splice(+x.dataset.rm, 1); st.set('bk', s); renderBucket(); });
-  $('#bkSeal').onclick = () => { if (!list.length) return; s['s'+cur] = true; st.set('bk', s); const c = $('.bk-card'); c.classList.add('seal-out'); setTimeout(renderBucket, 420); toast(`${nm(cur)}의 봉투를 봉인했어요`); };
+  const add = v => { if (!v || list.length >= MAX) return; list.push(v); save(); renderBucket(); };
+  const f = $('#bkF'); if (f) f.onsubmit = e => { e.preventDefault(); add(inp.value.trim()); };
+  $$('#p-bucket [data-add]').forEach(x => x.onclick = () => add(x.dataset.add));
+  $$('#p-bucket [data-ic]').forEach(x => x.onclick = () => { if (x.dataset.ic === '?') { const all = Object.values(IDEA_CATS).flat().filter(y => !list.includes(y)); inp.value = all[Math.floor(Math.random()*all.length)]; inp.focus(); return; } s.icat = x.dataset.ic; save(); renderBucket(); });
+  $$('#p-bucket [data-rm]').forEach(x => x.onclick = () => { list.splice(+x.dataset.rm, 1); save(); renderBucket(); });
+  $('#bkSeal').onclick = () => { if (!list.length) return; s['s'+cur] = true; save(); const c = $('.bk-card'); c.classList.add('seal-out'); setTimeout(renderBucket, 420); toast(`${nm(cur)}의 봉투를 봉인했어요`); };
 }
 
 /* ================= WISH COUPONS ================= */
@@ -687,7 +797,7 @@ function settings(){
     $$('#thm button').forEach(x => x.onclick = () => { st.set('theme', x.dataset.t); applyTheme(x.dataset.t); $$('#thm button').forEach(y => y.classList.toggle('on', y===x)); });
     $('#sOk').onclick = () => { st.set('names', [$('#s1').value.trim() || a, $('#s2').value.trim() || b]); const ok = v => /^\d{2}-\d{2}$/.test(v) ? v : ''; st.set('bdays', {A: ok($('#b1').value.trim()), B: ok($('#b2').value.trim())}); renderEvents(); closeSheet(); renderHome(); renderQuiz(); renderAwards(); renderBucket(); renderWish(); toast('저장했어요'); };
     $('#sLock').onclick = lockNow;
-    $('#sReset').onclick = () => { if (confirm('퀴즈·카드·어워즈·버킷리스트·체크 기록을 지울까요?')) { ['quiz','cards','aw','bk','done','prep'].forEach(k => st.del(k)); lockNow(); } };
+    $('#sReset').onclick = () => { if (confirm('퀴즈·카드·어워즈·버킷리스트·체크 기록을 지울까요?')) { ['quiz','cards','cards2','aw','awI','bk','done','prep','stars'].forEach(k => st.del(k)); lockNow(); } };
     $('#sForget').onclick = () => { if (confirm('이 기기의 기록을 모두 지울까요? (소원권·편지 포함)')) { localStorage.clear(); lockNow(); } };
   });
 }
