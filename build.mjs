@@ -18,6 +18,7 @@ for (const p of photos) for (const k of ['t', 'f']) fs.writeFileSync(path.join(o
 fs.writeFileSync(path.join(out, 'data.bin'), await seal(new TextEncoder().encode(JSON.stringify(data))));
 fs.writeFileSync(path.join(out, 'meta.json'), JSON.stringify({ salt: Buffer.from(salt).toString('base64'), iter }));
 for (const f of ['index.html', 'app.js', 'app.css', 'icon.svg', 'icon-180.png', 'manifest.webmanifest']) if (fs.existsSync(path.join(root, 'src', f))) fs.copyFileSync(path.join(root, 'src', f), path.join(out, f));
+const ver = Date.now().toString(36); const ix = path.join(out, 'index.html'); fs.writeFileSync(ix, fs.readFileSync(ix, 'utf8').replace('href="app.css"', 'href="app.css?v=' + ver + '"').replace('src="app.js"', 'src="app.js?v=' + ver + '"'));
 fs.writeFileSync(path.join(out, '.nojekyll'), '');
 fs.writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 console.log('built', photos.length, 'photos ->', out);
