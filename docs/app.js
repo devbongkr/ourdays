@@ -127,9 +127,11 @@ const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
 function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 1900); }
 function burst(){ const c = document.createElement('div'); c.className = 'burst'; const col = ['#d9776f','#f3d5cc','#c8a575','#fffdf9','#7d8f86']; for (let i=0;i<60;i++){ const e = document.createElement('i'); e.style.left = Math.random()*100+'%'; e.style.background = col[i%col.length]; e.style.animationDelay = Math.random()*.7+'s'; e.style.transform = `rotate(${Math.random()*360}deg)`; c.appendChild(e);} document.body.appendChild(c); setTimeout(() => c.remove(), 3500); }
 function countUp(el, to){ const t0 = performance.now(), dur = 1400; const f = t => { const p = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-p,4); el.textContent = Math.round(to*e).toLocaleString(); if (p<1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
-function bg(el, id, kind='t'){ photo(id, kind).then(u => { el.style.backgroundImage = `url(${u})`; }); }
-const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ io.unobserve(e.target); bg(e.target, e.target.dataset.p, e.target.dataset.k || 't'); } }), {rootMargin:'400px'});
-const lazy = sel => $$(sel).forEach(el => io.observe(el));
+function bg(el, id, kind='t'){ return photo(id, kind).then(u => { el.style.backgroundImage = `url(${u})`; el.classList.add('ld'); }).catch(() => { delete URLS[id+kind]; return photo(id, kind).then(u => { el.style.backgroundImage = `url(${u})`; el.classList.add('ld'); }).catch(() => el.classList.add('err')); }); }
+// 사진 불러오기 큐: 화면 순서대로 동시에 3장씩 (iOS 사파리에서 IntersectionObserver·다단 레이아웃 문제를 피함)
+const LQ = []; let LQrun = 0;
+function pump(){ while (LQrun < 3 && LQ.length) { const el = LQ.shift(); if (!el.isConnected || el.classList.contains('ld')) continue; LQrun++; bg(el, el.dataset.p, el.dataset.k || 't').finally(() => { LQrun--; pump(); }); } }
+const lazy = sel => { $$(sel).forEach(el => { if (!el.classList.contains('ld')) LQ.push(el); }); pump(); };
 
 /* ================= START ================= */
 function start(){
@@ -735,11 +737,13 @@ async function letterRead(id){
 
 /* ================= ALBUM ================= */
 function renderAlbum(){
-  $('#albumSub').textContent = `${D.photos.length}장의 장면 · 길게 보면 더 좋아요`;
+  $('#albumSub').textContent = `${D.photos.length}장의 장면 · 눌러서 크게 봐요`;
   const by = {}; D.photos.forEach(p => (by[p.date.slice(0,7)] = by[p.date.slice(0,7)] || []).push(p));
+  const tile = p => `<button data-id="${p.id}"><div class="im" data-p="${p.id}" data-r="${(p.h/p.w*100).toFixed(2)}"></div>${caps()[p.id]?`<span>${esc(caps()[p.id])}</span>`:''}</button>`;
   $('#albumBody').innerHTML = Object.keys(by).sort().reverse().map(k => { const [y,m] = k.split('-'); const n = photoDay(by[k][0]);
-    return `<div class="month"><h3>${+m}월<small>${y}</small></h3><span>${n>0?'D+'+n.toLocaleString():''}</span></div><div class="masonry">${by[k].map(p => `<button data-id="${p.id}"><div class="im" data-p="${p.id}" data-ar="${p.w}/${p.h}"></div>${caps()[p.id]?`<span>${esc(caps()[p.id])}</span>`:''}</button>`).join('')}</div>`; }).join('') + '<div class="sp20"></div>';
-  $$('#albumBody [data-ar]').forEach(el => el.style.aspectRatio = el.dataset.ar);
+    const cols = [[],[]], hh = [0,0]; by[k].forEach(p => { const c = hh[0] <= hh[1] ? 0 : 1; cols[c].push(p); hh[c] += p.h/p.w; });
+    return `<div class="month"><h3>${+m}월<small>${y}</small></h3><span>${n>0?'D+'+n.toLocaleString():''}</span></div><div class="masonry2"><div>${cols[0].map(tile).join('')}</div><div>${cols[1].map(tile).join('')}</div></div>`; }).join('') + '<div class="sp20"></div>';
+  $$('#albumBody [data-r]').forEach(el => el.style.paddingTop = el.dataset.r + '%');
   $$('#albumBody [data-id]').forEach(b => b.onclick = () => viewer(b.dataset.id));
   lazy('#albumBody .im');
   renderCompare();
