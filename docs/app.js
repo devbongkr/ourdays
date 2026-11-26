@@ -14,6 +14,26 @@ const ic = {
   car:'<svg viewBox="0 0 24 24"><path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM7.5 16v3M16.5 16v3M5 11h14"/></svg>',
   heart:'<svg viewBox="0 0 24 24"><path d="M12 20.5 4.4 13.2a4.9 4.9 0 0 1 6.9-6.9l.7.7.7-.7a4.9 4.9 0 0 1 6.9 6.9z"/></svg>'
 };
+
+const IC = {
+  taxi:'<svg viewBox="0 0 32 32"><path class="du" d="M6 21v-5l2.6-6.2A2 2 0 0 1 10.4 8.5h11.2a2 2 0 0 1 1.8 1.3L26 16v5z"/><path d="M6 21v-5l2.6-6.2A2 2 0 0 1 10.4 8.5h11.2a2 2 0 0 1 1.8 1.3L26 16v5M4.5 21h23v3.5h-23zM9 24.5v2M23 24.5v2M6 16h20M13 5.5h6v3h-6z"/><circle cx="10" cy="19" r=".8"/><circle cx="22" cy="19" r=".8"/></svg>',
+  hotel:'<svg viewBox="0 0 32 32"><path class="du" d="M7 22a9 9 0 0 1 18 0z"/><path d="M7 22a9 9 0 0 1 18 0M5 22h22v3H5zM16 13v-2.5M14 10.5h4"/></svg>',
+  food:'<svg viewBox="0 0 32 32"><path class="du" d="M7.5 24.5 24.5 7.5a3.5 3.5 0 0 1 0 5L12.5 24.5a3.5 3.5 0 0 1-5 0z"/><path d="M7.5 24.5 24.5 7.5a3.5 3.5 0 0 1 0 5L12.5 24.5a3.5 3.5 0 0 1-5 0zM12 17l2 2M15.5 13.5l2 2M19 10l2 2"/></svg>',
+  museum:'<svg viewBox="0 0 32 32"><path class="du" d="M5 12 16 5.5 27 12z"/><path d="M5 12 16 5.5 27 12zM7 12v10M12.5 12v10M19.5 12v10M25 12v10M4.5 22h23v3h-23z"/></svg>',
+  cafe:'<svg viewBox="0 0 32 32"><path class="du" d="M7 13h15v5a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7z"/><path d="M7 13h15v5a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7zM22 15h1.5a3 3 0 0 1 0 6H21"/><circle cx="10.5" cy="9" r="2"/><circle cx="18.5" cy="9" r="2"/><path d="M12 7.5a5 5 0 0 1 5 0"/></svg>',
+  photo:'<svg viewBox="0 0 32 32"><path class="du" d="M5 10h22v15H5z"/><path d="M5 10h22v15H5zM9 10V7.5h5V10M21.5 13.5h2"/><circle cx="16" cy="17.5" r="4.5"/><circle cx="16" cy="17.5" r="1.8"/></svg>',
+  dinner:'<svg viewBox="0 0 32 32"><path class="du" d="M7.5 6h7l-.4 5a3.1 3.1 0 0 1-6.2 0zM17.5 6h7l-.4 5a3.1 3.1 0 0 1-6.2 0z"/><path d="M7.5 6h7l-.4 5a3.1 3.1 0 0 1-6.2 0zM11 14v10M8 24.5h6M17.5 6h7l-.4 5a3.1 3.1 0 0 1-6.2 0zM21 14v10M18 24.5h6M15.5 4l1-1.5M13.5 3.5 13 2"/></svg>',
+  cake:'<svg viewBox="0 0 32 32"><path class="du" d="M6 17h20v8H6z"/><path d="M6 17h20v8H6zM4.5 25h23M6 20.5c2 1.5 3.3 1.5 5 0s3.3-1.5 5 0 3.3 1.5 5 0 3.3-1.5 5 0M11 17v-4M16 17v-4M21 17v-4"/><path d="M11 10.5c-.8-.8-.8-2 0-3 .8 1 .8 2.2 0 3zM16 10.5c-.8-.8-.8-2 0-3 .8 1 .8 2.2 0 3zM21 10.5c-.8-.8-.8-2 0-3 .8 1 .8 2.2 0 3z"/></svg>',
+  gift:'<svg viewBox="0 0 32 32"><path class="du" d="M5 9h22v15H5z"/><path d="M5 9h22v15H5zM5 9l11 8.5L27 9"/><path d="M16 21.5c-2.6-1.8-3.6-3.5-2.4-4.6.8-.7 1.8-.3 2.4.4.6-.7 1.6-1.1 2.4-.4 1.2 1.1.2 2.8-2.4 4.6z" class="fl"/></svg>',
+  movie:'<svg viewBox="0 0 32 32"><path class="du" d="M5 12h22v13H5z"/><path d="M5 12h22v13H5zM5 12l20.5-5.5.7 2.6L6 14.5M10.5 10.5l2.4 2M16.5 9l2.4 2"/><path d="m14 16.5 5 2.5-5 2.5z" class="fl"/></svg>',
+  game:'<svg viewBox="0 0 32 32"><path class="du" d="M7 11.5 16 7l9 4.5v9.5L16 25.5 7 21z"/><path d="M7 11.5 16 7l9 4.5v9.5L16 25.5 7 21zM7 11.5l9 4.5 9-4.5M16 16v9.5"/><circle cx="16" cy="11.3" r=".9" class="fl"/><circle cx="11" cy="17" r=".9" class="fl"/><circle cx="12.5" cy="20.5" r=".9" class="fl"/><circle cx="20" cy="18.5" r=".9" class="fl"/></svg>'
+};
+const MOTIF = {
+  quiz:'<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44"/><circle cx="60" cy="60" r="34" stroke-dasharray="2 5"/><path d="M50 50a10 10 0 1 1 14 9c-3 1.5-4 3.5-4 6.5"/><circle cx="60" cy="74" r="1.6" class="fl"/></svg>',
+  cards:'<svg viewBox="0 0 120 120"><rect x="34" y="28" width="44" height="62" rx="6" transform="rotate(-12 56 59)"/><rect x="42" y="30" width="44" height="62" rx="6" transform="rotate(8 64 61)"/><path d="M64 54a6 6 0 0 1 9 7l-9 8-9-8a6 6 0 0 1 9-7z" class="fl"/></svg>',
+  awards:'<svg viewBox="0 0 120 120"><path d="M40 30h40v14a20 20 0 0 1-40 0zM40 36H30a10 10 0 0 0 12 14M80 36h10a10 10 0 0 1-12 14M60 64v14M48 90h24M52 78h16v12H52z"/><path d="m60 38 3 6 6.5 1-4.7 4.6 1.1 6.4-5.9-3.1-5.9 3.1 1.1-6.4-4.7-4.6 6.5-1z" class="fl"/></svg>',
+  bucket:'<svg viewBox="0 0 120 120"><path d="M24 40h72v48H24z"/><path d="M24 40l36 28 36-28"/><circle cx="60" cy="68" r="11" class="fl"/><path d="M60 73c-3-2-4.2-4-2.8-5.2.9-.8 2.1-.4 2.8.5.7-.9 1.9-1.3 2.8-.5 1.4 1.2.2 3.2-2.8 5.2z" class="cut"/></svg>'
+};
 let KEY = null, D = null, META = null;
 const URLS = {};
 
@@ -27,7 +47,7 @@ window.addEventListener('hashchange', () => { if (/k=/.test(location.hash)) loca
 async function derive(pin){
   const pep = st.get('pep');
   const base = await crypto.subtle.importKey('raw', enc.encode(pin + '|' + pep), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({name:'PBKDF2', salt: ub64(META.salt), iterations: META.iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt: ub64(META.salt), iterations: META.iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
 }
 async function open(buf){ const u = new Uint8Array(buf); return crypto.subtle.decrypt({name:'AES-GCM', iv:u.slice(0,12)}, KEY, u.slice(12)); }
 async function fetchOpen(p){ const r = await fetch(p, {cache:'no-cache', credentials:'omit', referrerPolicy:'no-referrer'}); if (!r.ok) throw new Error(p); return open(await r.arrayBuffer()); }
@@ -64,7 +84,7 @@ async function tryPin(){
     D = JSON.parse(dec.decode(b));
     st.set('guard', {fails:0, until:0});
     $('#pin').classList.add('ok');
-    setTimeout(start, 260);
+    setTimeout(intro, 260);
   } catch (e) {
     KEY = null;
     const g = lockState(); g.fails = (g.fails||0) + 1;
@@ -112,7 +132,7 @@ const lazy = sel => $$(sel).forEach(el => io.observe(el));
 /* ================= START ================= */
 function start(){
   $('#lock').classList.add('hidden'); $('#app').classList.remove('hidden');
-  renderHome(); renderDay(); renderQuiz(); renderCards(); renderAwards(); renderBucket(); renderAlbum();
+  renderHome(); renderDay(); renderQuiz(); renderCards(); renderAwards(); renderBucket(); renderAlbum(); renderWish(); renderMini(); renderEvents(); renderLetters();
   $$('#dock button').forEach(b => b.onclick = () => go(b.dataset.t));
   $$('[data-go]').forEach(b => b.onclick = () => { go(b.dataset.go); if (b.dataset.pane) pane(b.dataset.pane); });
   $$('#chips button').forEach(b => b.onclick = () => pane(b.dataset.p));
@@ -137,6 +157,7 @@ function renderHome(){
   imgs.forEach(im => photo(im.dataset.id, 'f').then(u => im.src = u));
   let i = 0; const show = () => { imgs.forEach((im,j) => im.classList.toggle('on', j===i)); ds.forEach((d,j) => d.classList.toggle('on', j===i)); i = (i+1) % imgs.length; };
   clearInterval(slideT); show(); slideT = setInterval(show, 6000);
+  $$('.motif').forEach(m => m.innerHTML = MOTIF[m.dataset.m]);
   renderSpot();
   const n = dayNum(), list = [];
   for (let k=100;k<=5000;k+=100) list.push({n:k, l:`${k.toLocaleString()}일`});
@@ -154,7 +175,8 @@ function renderSpot(){
     el.innerHTML = `<p class="k">TODAY · 1000일</p><h3>천 번의 하루를 함께했어요</h3><p>${cur ? `지금은 <b class="ink">${esc(cur.name)}</b> 시간이에요.` : '오늘 하루는 1000일 탭의 순서대로 천천히.'}</p><div class="row"><button class="pill rose" id="spGo">오늘 일정</button><button class="pill soft" id="spPlay">같이 하기</button></div>`;
   } else if (n < 1000) {
     const d = dateOf(1000);
-    el.innerHTML = `<p class="k">COMING · 1000일</p><div class="cd"><b>${1000-n}</b><span>일 남았어요</span></div><p>${fmt(d)} ${wk(d)}요일 · 용리단길에서 페어몬트까지, 하루 계획은 준비돼 있어요.</p><div class="row"><button class="pill" id="spGo">하루 일정 보기</button><button class="pill soft" id="spPlay">미리 할 일</button></div>`;
+    const pc = Math.min(1, n/1000), C = 2*Math.PI*44;
+    el.innerHTML = `<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="tr"/><circle cx="50" cy="50" r="44" class="pg" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pc)}"/></svg><span>${Math.round(pc*1000)/10}%</span></div><p class="k">COMING · 1000일</p><div class="cd"><b>${1000-n}</b><span>일 남았어요</span></div><p>${fmt(d)} ${wk(d)}요일 · 용리단길에서 페어몬트까지, 하루 계획은 준비돼 있어요.</p><div class="row"><button class="pill" id="spGo">하루 일정 보기</button><button class="pill soft" id="spPlay">미리 할 일</button></div>`;
   } else {
     const q = D.cards[(n*7) % D.cards.length];
     el.innerHTML = `<p class="k">오늘의 질문 · D+${n.toLocaleString()}</p><h3>${esc(q)}</h3><p>매일 하나씩 바뀌어요. 오늘 밤 서로에게 물어봐요.</p>`;
@@ -180,7 +202,7 @@ function renderDay(){
   $('#story').innerHTML = D.schedule.map((s,i) => s.move
     ? `<li class="move">${ic.car}${esc(s.t)} · ${esc(s.name)}</li>`
     : `<li class="stop ${dn[i]?'done':''}" data-i="${i}" data-t="${s.t}"><span class="tm">${s.t}</span><div class="card">
-        <button class="head" data-tg><span class="ico">${emo[s.ico]||'✦'}</span><span><div class="nm">${esc(s.name)}</div><div class="ds">${esc(s.desc)}</div></span><span class="chk" data-ck>${ic.check}</span></button>
+        <button class="head" data-tg><span class="ico">${IC[s.ico]||''}</span><span><div class="nm">${esc(s.name)}</div><div class="ds">${esc(s.desc)}</div></span><span class="chk" data-ck>${ic.check}</span></button>
         <div class="body"><div class="inner">
           ${s.play ? `<h5>여기서 할 것</h5><ul class="todo">${s.play.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
           ${s.route ? `<h5>도는 순서</h5><ul class="todo">${s.route.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -287,6 +309,264 @@ function renderBucket(){
     ob.addEventListener('pointerdown', go1); ob.addEventListener('pointerup', stop); ob.addEventListener('pointerleave', stop); }
 }
 
+
+/* ================= WISH COUPONS ================= */
+const WISH_IDEAS = ['하루 종일 내 편 들어주기','먹고 싶은 거 무조건 사주기','설거지 면제권','30분 어깨 마사지','데이트 코스 내 맘대로','한 번 무조건 용서','사진 100장 찍어주기','드라이브 가고 싶은 곳으로'];
+const wishes = () => st.get('wishes', []);
+const saveWishes = w => st.set('wishes', w);
+let WF = 'live';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const dstr = t => { const d = new Date(t); return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`; };
+function wishState(w){ if (w.used) return 'used'; if (w.exp && new Date(w.exp+'T23:59:59') < new Date()) return 'exp'; return 'live'; }
+function couponHTML(w, i){
+  const [a,b] = names(), from = w.from==='A'?a:b, to = w.from==='A'?b:a, stt = wishState(w);
+  const serial = String(i+1).padStart(3,'0');
+  return `<article class="coupon ${stt}" data-id="${w.id}">
+    <div class="cp-l"><p class="cp-k">WISH · No.${serial}</p><h3>${esc(w.title)}</h3>${w.note?`<p class="cp-n">${esc(w.note)}</p>`:''}
+      <p class="cp-m"><b>${esc(from)}</b> → <b>${esc(to)}</b> · ${dstr(w.created)}${w.exp?` · ~${pdate(w.exp)}`:''}</p>
+      ${w.used?`<p class="cp-u">${dstr(w.usedAt)} 사용${w.usedNote?` · ${esc(w.usedNote)}`:''}</p>`:''}</div>
+    <div class="cp-r"><span class="cp-to">${esc(to)}의</span><b>소원</b><em>${stt==='used'?'USED':stt==='exp'?'만료':'1회'}</em></div>
+    ${w.used?'<span class="stamp">사용완료</span>':''}</article>`;
+}
+function renderWish(){
+  const [a,b] = names(), all = wishes();
+  const live = all.filter(w => wishState(w)==='live');
+  const own = k => live.filter(w => (w.from==='A'?'B':'A')===k).length;
+  $('#wallet').innerHTML = `<div class="wal"><span>${esc(a)} 지갑</span><b>${own('A')}</b><em>장</em></div><div class="wal"><span>${esc(b)} 지갑</span><b>${own('B')}</b><em>장</em></div><div class="wal mute"><span>함께 쓴</span><b>${all.filter(w=>w.used).length}</b><em>장</em></div>`;
+  const list = all.map((w,i) => ({w,i})).filter(({w}) => WF==='all' || (WF==='used' ? wishState(w)!=='live' : wishState(w)==='live')).reverse();
+  $('#coupons').innerHTML = list.length ? list.map(({w,i}) => couponHTML(w,i)).join('') : `<div class="empty"><div class="empty-ic">${MOTIF.bucket}</div><b>${WF==='used'?'아직 쓴 소원권이 없어요':'소원권이 비어 있어요'}</b><p>아래 버튼으로 첫 소원권을 만들어 보세요</p></div>`;
+  $$('#coupons .coupon').forEach(c => c.onclick = () => wishDetail(c.dataset.id));
+  $('#wishHome').innerHTML = live.length ? `<div class="wh-row">${live.slice(-2).reverse().map(w => `<button class="wh" data-id="${w.id}"><em>${esc((w.from==='A'?b:a))}의 소원권</em><b>${esc(w.title)}</b></button>`).join('')}</div>` : `<button class="wh empty-wh" id="whNew"><em>아직 소원권이 없어요</em><b>첫 소원권 만들기 +</b></button>`;
+  $$('#wishHome .wh[data-id]').forEach(x => x.onclick = () => { go('wish'); wishDetail(x.dataset.id); });
+  const wn = $('#whNew'); if (wn) wn.onclick = () => { go('wish'); wishNew(); };
+}
+$$('#wchips button').forEach(b => b.onclick = () => { WF = b.dataset.f; $$('#wchips button').forEach(x => x.classList.toggle('on', x===b)); renderWish(); });
+function wishNew(){
+  const [a,b] = names();
+  sheet(`<h3>소원권 만들기</h3>
+    <div class="field"><label>누가 주는 소원권?</label><div class="seg2" id="wFrom"><button data-v="A" class="on">${esc(a)} → ${esc(b)}</button><button data-v="B">${esc(b)} → ${esc(a)}</button></div></div>
+    <div class="field"><label>소원</label><input id="wT" maxlength="30" placeholder="예: 하루 종일 내 편 들어주기"></div>
+    <div class="ideas" id="wIdeas">${WISH_IDEAS.map(x => `<button>${esc(x)}</button>`).join('')}</div>
+    <div class="field"><label>한 줄 메모 (선택)</label><input id="wN" maxlength="40" placeholder="예: 1000일 기념으로"></div>
+    <div class="field"><label>유효기간 (선택)</label><input id="wE" type="date"></div>
+    <div class="sheet-acts"><button class="primary" id="wOk">발급하기</button></div>`, () => {
+    let from = 'A';
+    $$('#wFrom button').forEach(x => x.onclick = () => { from = x.dataset.v; $$('#wFrom button').forEach(y => y.classList.toggle('on', y===x)); });
+    $$('#wIdeas button').forEach(x => x.onclick = () => { $('#wT').value = x.textContent; });
+    $('#wOk').onclick = () => { const t = $('#wT').value.trim(); if (!t) return toast('소원을 적어주세요');
+      const w = wishes(); w.push({id:uid(), from, title:t, note:$('#wN').value.trim(), exp:$('#wE').value||'', created:Date.now(), used:false, mod:Date.now()}); saveWishes(w);
+      closeSheet(); WF='live'; $$('#wchips button').forEach(x => x.classList.toggle('on', x.dataset.f==='live')); renderWish(); burst(); toast('소원권을 발급했어요'); };
+  });
+}
+$('#wNew').onclick = wishNew;
+function wishDetail(id){
+  const all = wishes(), i = all.findIndex(w => w.id===id), w = all[i]; if (!w) return;
+  const stt = wishState(w);
+  sheet(`<div class="cp-big">${couponHTML(w,i)}</div>
+    ${stt==='live' ? `<div class="field"><label>어떻게 썼는지 (선택)</label><input id="uN" maxlength="40" placeholder="예: 성수 떡볶이 사줌"></div><div class="sheet-acts"><button class="primary" id="uOk">지금 사용하기</button><button class="danger" id="uDel">소원권 지우기</button></div>`
+      : `<div class="sheet-acts">${w.used?'<button id="uUndo">사용 취소</button>':''}<button class="danger" id="uDel">소원권 지우기</button></div>`}`, () => {
+    const u = $('#uOk'); if (u) u.onclick = () => { if (!confirm(`'${w.title}' 소원권을 사용할까요?`)) return; const a = wishes(); const x = a.find(v => v.id===id); x.used = true; x.usedAt = Date.now(); x.usedNote = $('#uN').value.trim(); x.mod = Date.now(); saveWishes(a); renderWish(); const big = $('.cp-big .coupon'); big.classList.add('used'); big.insertAdjacentHTML('beforeend','<span class="stamp hit">사용완료</span>'); setTimeout(closeSheet, 1200); toast('소원 이뤄주기 시작!'); };
+    const un = $('#uUndo'); if (un) un.onclick = () => { const a = wishes(); const x = a.find(v => v.id===id); x.used = false; x.usedAt = 0; x.mod = Date.now(); saveWishes(a); closeSheet(); renderWish(); };
+    $('#uDel').onclick = () => { if (!confirm('이 소원권을 지울까요?')) return; const a = wishes().map(v => v.id===id ? {...v, del:true, mod:Date.now()} : v); saveWishes(a.filter(v => !v.del)); const t = st.get('wishDel', []); t.push(id); st.set('wishDel', t); closeSheet(); renderWish(); };
+  });
+}
+// 기기 간 맞추기: 같은 암호로 암호화된 코드를 복사 → 다른 기기에 붙여넣기 (서버 없이)
+async function sealText(obj){ const iv = crypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, KEY, enc.encode(JSON.stringify(obj)))); const o = new Uint8Array(12+ct.length); o.set(iv); o.set(ct,12); return 'OD1.' + b64u(o); }
+async function openText(code){ const u = ub64(code.trim().replace(/^OD1\./,'')); const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:u.slice(0,12)}, KEY, u.slice(12)); return JSON.parse(dec.decode(pt)); }
+$('#wSync').onclick = () => sheet(`<h3>다른 기기와 맞추기</h3><p class="fine top">이 기기의 소원권·타임캡슐·생일을 암호화된 코드로 복사해서, 다른 기기의 같은 화면에 붙여넣으면 합쳐져요. 코드는 우리 암호 없이는 읽을 수 없어요.</p>
+  <div class="sheet-acts"><button class="primary" id="sxOut">내 소원권 코드 복사</button></div>
+  <div class="field mt16"><label>받은 코드 붙여넣기</label><input id="sxIn" placeholder="OD1.…" autocomplete="off"></div>
+  <div class="sheet-acts"><button id="sxGo">합치기</button></div>`, () => {
+  $('#sxOut').onclick = async () => { const code = await sealText({w:wishes(), d:st.get('wishDel', []), l:letters(), b:bdays()}); try { await navigator.clipboard.writeText(code); toast('코드를 복사했어요 · 카톡으로 보내요'); } catch(e) { prompt('복사해서 보내요', code); } };
+  $('#sxGo').onclick = async () => { try { const o = await openText($('#sxIn').value); const dels = new Set([...st.get('wishDel', []), ...(o.d||[])]); const m = new Map(); [...wishes(), ...(o.w||[])].forEach(w => { const c = m.get(w.id); if (!c || (w.mod||0) > (c.mod||0)) m.set(w.id, w); }); const merged = [...m.values()].filter(w => !dels.has(w.id)).sort((x,y) => x.created - y.created); saveWishes(merged); st.set('wishDel', [...dels]); const lm = new Map(); [...letters(), ...(o.l||[])].forEach(x => lm.set(x.id, x)); st.set('letters', [...lm.values()].filter(x => !dels.has(x.id))); if (o.b && (o.b.A||o.b.B)) st.set('bdays', {A: bdays().A || o.b.A, B: bdays().B || o.b.B}); renderLetters(); renderEvents(); closeSheet(); renderWish(); toast(`합쳤어요 · 모두 ${merged.length}장`); } catch(e) { toast('코드가 맞지 않아요'); } };
+});
+
+
+/* ================= INTRO (envelope) ================= */
+function intro(){
+  $('#lock').classList.add('hidden');
+  const el = $('#intro'); el.classList.remove('hidden');
+  const [a,b] = names(); const lv = D.love || ['민교야, 사랑해'];
+  $('#eLove').textContent = lv[0];
+  $('#eSub').textContent = `D+${dayNum().toLocaleString()} · ${a}가`;
+  photo(st.get('heroSet', D.heroSet)[0], 'f').then(u => { $('#ePhoto').style.backgroundImage = `url(${u})`; });
+  start();
+  let opened = false, closing = false;
+  const finish = () => { if (closing) return; closing = true; el.classList.add('done'); setTimeout(() => { el.className = 'intro hidden'; }, 650); countUp($('#heroDay'), dayNum()); };
+  const openIt = () => { if (opened) return finish(); opened = true; $('#introHint').textContent = ''; el.classList.add('open'); setTimeout(() => el.classList.add('rise'), 700); setTimeout(() => el.classList.add('zoom'), 3300); setTimeout(finish, 4000); };
+  el.onclick = openIt;
+  setTimeout(() => { if (!opened) openIt(); }, 2400);
+}
+
+/* ================= MINI GAMES ================= */
+const BAL = ['평생 여름 vs 평생 겨울','연락 자주 vs 만나면 진하게','바다 여행 vs 산 여행','깻잎 떼주기 OK vs 절대 NO','기념일은 이벤트 vs 편하게 맛집','아침형 데이트 vs 밤형 데이트','싸우면 바로 풀기 vs 하루 생각하고 풀기','짜장 vs 짬뽕','집 데이트 vs 밖 데이트','깜짝 선물 vs 갖고 싶은 거 말해서 받기','사진 많이 찍기 vs 눈으로 담기','10년 뒤 서울 vs 바닷가 마을'];
+const TELE = ['우리 첫 데이트 하면 떠오르는 한 단어','지금 제일 먹고 싶은 음식','우리 커플을 동물로 하면?','다음 여행지','상대의 매력 한 단어','올해 우리의 노래','우리 둘의 별명 하나','지금 가고 싶은 동네'];
+const RL = {'오늘 뭐 먹지':['떡볶이','파스타','초밥','삼겹살','마라탕','버거','쌀국수','치킨'],'오늘의 벌칙':['애교 3종','업어주기 30초','노래 한 소절','설거지','음료 쏘기','칭찬 10개'],'데이트 정하기':['한강 산책','영화','전시','카페 투어','보드게임 카페','드라이브']};
+function overlay(html){
+  let o = $('#gameOv'); if (!o) { o = document.createElement('div'); o.id = 'gameOv'; o.className = 'game-ov'; document.body.appendChild(o); }
+  o.innerHTML = `<button class="glass-btn ov-x" id="ovX" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="ov-in">${html}</div>`;
+  o.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  $('#ovX').onclick = () => { o.classList.add('hidden'); o.innerHTML = ''; document.body.style.overflow = ''; };
+  return o;
+}
+function renderMini(){
+  $('#p-mini').innerHTML = `<p class="bucket-intro">이 기기 하나로 둘이 바로 하는 작은 게임들. 진 사람은 소원권 한 장!</p>
+  <div class="minis">
+   <button class="mini m1" data-g="finger"><span class="mn">01</span><b>누가 할래?</b><em>둘 다 손가락을 올리면 한 명이 뽑혀요</em></button>
+   <button class="mini m2" data-g="roulette"><span class="mn">02</span><b>돌림판</b><em>뭐 먹지 · 벌칙 · 데이트</em></button>
+   <button class="mini m3" data-g="balance"><span class="mn">03</span><b>밸런스 게임</b><em>몰래 고르고 동시에 공개</em></button>
+   <button class="mini m4" data-g="tele"><span class="mn">04</span><b>이심전심</b><em>같은 답을 쓰면 성공</em></button>
+   <button class="mini m5" data-g="ten"><span class="mn">05</span><b>10초 맞추기</b><em>숫자가 사라져도 정확히 10초</em></button>
+  </div>`;
+  const G = {finger, roulette, balance, tele, ten};
+  $$('#p-mini .mini').forEach(b => b.onclick = () => G[b.dataset.g]());
+}
+function loserWish(name){ return `<button class="pill rose" id="lwIssue">${esc(name)}에게 소원권 받기</button>`; }
+function bindLoser(loserKey, title){ const b = $('#lwIssue'); if (!b) return; b.onclick = () => { const w = wishes(); w.push({id:uid(), from:loserKey, title, note:'미니게임 승리', exp:'', created:Date.now(), used:false, mod:Date.now()}); saveWishes(w); renderWish(); toast('소원권을 발급했어요'); b.disabled = true; b.textContent = '발급 완료'; }; }
+function finger(){
+  overlay(`<div class="fg" id="fg"><p class="fg-t">둘 다 화면에 손가락을 올려요</p><p class="fg-s">2초 뒤에 한 명이 뽑혀요</p></div>`);
+  const fg = $('#fg'), dots = new Map(); let timer = null, done = false;
+  const draw = () => { $$('#fg .fd').forEach(d => d.remove()); dots.forEach(p => { const d = document.createElement('i'); d.className = 'fd' + (p.win ? ' win' : '') + (p.lose ? ' lose' : ''); d.style.left = p.x + 'px'; d.style.top = p.y + 'px'; fg.appendChild(d); }); };
+  const arm = () => { clearTimeout(timer); if (done) return; if (dots.size >= 2) { $('.fg-t').textContent = '두근두근…'; timer = setTimeout(() => { done = true; const ids = [...dots.keys()]; const w = ids[Math.floor(Math.random()*ids.length)]; dots.forEach((p,id) => { p.win = id === w; p.lose = id !== w; }); draw(); $('.fg-t').textContent = '당첨!'; $('.fg-s').textContent = '빛나는 손가락이 할 차례 · 손을 모두 떼고 다시 터치하면 한 판 더'; if (navigator.vibrate) navigator.vibrate([60,40,120]); }, 2000); } else $('.fg-t').textContent = '둘 다 화면에 손가락을 올려요'; };
+  fg.addEventListener('touchstart', e => { e.preventDefault(); if (done && dots.size === 0) { done = false; $('.fg-s').textContent = '2초 뒤에 한 명이 뽑혀요'; } [...e.changedTouches].forEach(t => dots.set(t.identifier, {x:t.clientX, y:t.clientY})); draw(); arm(); }, {passive:false});
+  fg.addEventListener('touchmove', e => { e.preventDefault(); [...e.changedTouches].forEach(t => { const p = dots.get(t.identifier); if (p) { p.x = t.clientX; p.y = t.clientY; } }); draw(); }, {passive:false});
+  const end = e => { [...e.changedTouches].forEach(t => { if (!done) dots.delete(t.identifier); }); if (done && e.touches.length === 0) dots.clear(); draw(); arm(); };
+  fg.addEventListener('touchend', end); fg.addEventListener('touchcancel', end);
+  if (!('ontouchstart' in window)) fg.addEventListener('click', () => { const [a,b] = names(); const w = Math.random() < .5 ? a : b; $('.fg-t').textContent = `${w} 당첨!`; $('.fg-s').textContent = '휴대폰에서는 둘이 손가락으로 해요'; });
+}
+function roulette(){
+  const keys = Object.keys(RL); let cur = keys[0], rot = 0, spinning = false;
+  overlay(`<div class="rl"><div class="seg2 rl-tabs" id="rlTabs">${keys.map((k,i) => `<button data-k="${k}" class="${i?'':'on'}">${k}</button>`).join('')}</div><div class="wheel-wrap"><div class="pointer"></div><svg class="wheel" id="wheel" viewBox="-100 -100 200 200"></svg><button class="spin" id="spin">돌려</button></div><p class="rl-res" id="rlRes">가운데를 눌러 돌려요</p><div class="field"><label>항목 고치기 (쉼표로 구분)</label><input id="rlItems" autocomplete="off"></div></div>`);
+  const cols = ['#c96a5f','#efe2d0','#1e1916','#cba97a','#8c9c8e','#f1d3c9','#3d3430','#e2c7a6'], dark = ['#c96a5f','#1e1916','#8c9c8e','#3d3430'];
+  const items = () => st.get('rl:'+cur, RL[cur]);
+  const drawW = () => { const it = items(), n = it.length, a = 2*Math.PI/n; let svg = '';
+    it.forEach((x,i) => { const a0 = i*a - Math.PI/2, a1 = a0 + a, am = a0 + a/2; const c = cols[i % cols.length];
+      svg += `<path d="M0 0L${(95*Math.cos(a0)).toFixed(2)} ${(95*Math.sin(a0)).toFixed(2)}A95 95 0 0 1 ${(95*Math.cos(a1)).toFixed(2)} ${(95*Math.sin(a1)).toFixed(2)}Z" fill="${c}"/>`;
+      const tx = (60*Math.cos(am)).toFixed(2), ty = (60*Math.sin(am)).toFixed(2);
+      svg += `<text x="${tx}" y="${ty}" transform="rotate(${(am*180/Math.PI).toFixed(1)} ${tx} ${ty})" fill="${dark.includes(c)?'#fff':'#1e1916'}" font-size="${n>7?9:10.5}" font-weight="700" text-anchor="middle" dominant-baseline="middle">${esc(x)}</text>`; });
+    $('#wheel').innerHTML = svg + '<circle r="95" fill="none" stroke="#fffcf7" stroke-width="4"/>'; $('#rlItems').value = it.join(', '); };
+  drawW();
+  $$('#rlTabs button').forEach(b => b.onclick = () => { cur = b.dataset.k; $$('#rlTabs button').forEach(x => x.classList.toggle('on', x === b)); $('#rlRes').textContent = '가운데를 눌러 돌려요'; drawW(); });
+  $('#rlItems').onchange = () => { const v = $('#rlItems').value.split(',').map(x => x.trim()).filter(Boolean).slice(0,10); if (v.length >= 2) { st.set('rl:'+cur, v); drawW(); } else toast('두 개 이상 넣어요'); };
+  $('#spin').onclick = () => { if (spinning) return; spinning = true; const it = items(), n = it.length, k = Math.floor(Math.random()*n);
+    const target = 360 - (k + .5) * 360/n; rot += 360*6 + ((target - rot % 360) + 360) % 360; $('#wheel').style.transform = `rotate(${rot}deg)`; $('#rlRes').textContent = '…';
+    setTimeout(() => { $('#rlRes').innerHTML = `<b>${esc(it[k])}</b>`; burst(); spinning = false; }, 4300); };
+}
+function balance(){
+  const [a,b] = names(); let i = Math.floor(Math.random()*BAL.length), pa = null, pb = null; const score = st.get('balScore', {m:0, t:0});
+  overlay(`<div class="bal" id="bal"></div>`);
+  const render = () => { const [l,r] = BAL[i].split(' vs ');
+    if (pa == null || pb == null) { const who = pa == null ? a : b;
+      $('#bal').innerHTML = `<p class="bal-k">${esc(who)} 차례 · 상대는 눈 감기</p><div class="bal-q"><button data-v="0">${esc(l)}</button><span>vs</span><button data-v="1">${esc(r)}</button></div><p class="bal-s">지금까지 ${score.t}번 중 ${score.m}번 통했어요</p>`;
+      $$('#bal [data-v]').forEach(x => x.onclick = () => { if (pa == null) { pa = +x.dataset.v; $('#bal').innerHTML = `<div class="bal-cover"><p>${esc(b)}에게 넘겨주세요</p><button class="pill" id="balNext">받았어</button></div>`; $('#balNext').onclick = render; } else { pb = +x.dataset.v; render(); } });
+    } else { const same = pa === pb; score.t++; if (same) score.m++; st.set('balScore', score); if (same) burst();
+      $('#bal').innerHTML = `<p class="bal-k">${same ? '통했다!' : '다르네?'}</p><div class="bal-r"><div><small>${esc(a)}</small><b>${esc([l,r][pa])}</b></div><div><small>${esc(b)}</small><b>${esc([l,r][pb])}</b></div></div><p class="bal-s">${same ? '역시 우리' : '왜 그걸 골랐는지 말해봐요'} · 누적 ${score.m}/${score.t}</p><button class="pill" id="balAgain">다음 문제</button>`;
+      $('#balAgain').onclick = () => { i = (i+1) % BAL.length; pa = pb = null; render(); }; } };
+  render();
+}
+function tele(){
+  const [a,b] = names(); let i = Math.floor(Math.random()*TELE.length), A = null;
+  overlay(`<div class="bal" id="tl"></div>`);
+  const ask = (who, cb) => { $('#tl').innerHTML = `<p class="bal-k">${esc(who)} · 몰래 쓰기</p><h3 class="tl-q">${esc(TELE[i])}</h3><input id="tlIn" class="tl-in" maxlength="20" autocomplete="off" placeholder="한 단어로"><button class="pill" id="tlOk">가리고 넘기기</button>`; $('#tlOk').onclick = () => { const v = $('#tlIn').value.trim(); if (!v) return; cb(v); }; };
+  const run = () => ask(a, v => { A = v; $('#tl').innerHTML = `<div class="bal-cover"><p>${esc(b)}에게 넘겨주세요</p><button class="pill" id="tlN">받았어</button></div>`;
+    $('#tlN').onclick = () => ask(b, v2 => { const same = norm(A) === norm(v2); if (same) burst();
+      $('#tl').innerHTML = `<p class="bal-k">${same ? '이심전심!' : '아깝다'}</p><h3 class="tl-q">${esc(TELE[i])}</h3><div class="bal-r"><div><small>${esc(a)}</small><b>${esc(A)}</b></div><div><small>${esc(b)}</small><b>${esc(v2)}</b></div></div><button class="pill" id="tlAgain">다음 문제</button>`;
+      $('#tlAgain').onclick = () => { i = (i+1) % TELE.length; run(); }; }); });
+  run();
+}
+function ten(){
+  const [a,b] = names(); const res = {}; let who = 'A', t0 = 0, raf = 0;
+  overlay(`<div class="ten" id="ten"></div>`);
+  const render = () => {
+    if (who === 'END') { const da = Math.abs(res.A-10), db = Math.abs(res.B-10); const win = da === db ? null : (da < db ? 'A' : 'B'), lose = win === 'A' ? 'B' : 'A';
+      $('#ten').innerHTML = `<p class="bal-k">${win ? `${esc(win==='A'?a:b)} 승리!` : '무승부'}</p><div class="bal-r"><div><small>${esc(a)}</small><b>${res.A.toFixed(2)}초</b></div><div><small>${esc(b)}</small><b>${res.B.toFixed(2)}초</b></div></div>${win ? loserWish(lose==='A'?a:b) : ''}<button class="pill soft" id="tenAgain">한 판 더</button>`;
+      if (win) { burst(); bindLoser(lose, '10초 게임 승자 소원 하나'); } $('#tenAgain').onclick = () => { who = 'A'; render(); }; return; }
+    const nm = who === 'A' ? a : b;
+    $('#ten').innerHTML = `<p class="bal-k">${esc(nm)} 차례</p><div class="ten-clock" id="tc">0.00</div><p class="bal-s">3초가 지나면 숫자가 사라져요. 정확히 10초에 멈춰요</p><button class="ten-btn" id="tb">시작</button>`;
+    let running = false;
+    $('#tb').onclick = () => { if (!running) { running = true; t0 = performance.now(); $('#tb').textContent = '멈춰!'; $('#tb').classList.add('go'); const tick = () => { const s = (performance.now()-t0)/1000; $('#tc').textContent = s < 3 ? s.toFixed(2) : '?.??'; raf = requestAnimationFrame(tick); }; tick(); }
+      else { cancelAnimationFrame(raf); const s = (performance.now()-t0)/1000; res[who] = s; $('#tc').textContent = s.toFixed(2); $('#tb').classList.remove('go'); $('#tb').textContent = who === 'A' ? `${b} 차례로` : '결과 보기'; $('#tb').onclick = () => { who = who === 'A' ? 'B' : 'END'; render(); }; } };
+  };
+  render();
+}
+
+/* ================= EVENTS ================= */
+function bdays(){ return st.get('bdays', D.bdays || {A:'', B:''}); }
+function eventList(){
+  const [a,b] = names(), now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
+  const nextMD = md => { const [m,d] = md.split('-').map(Number); let x = new Date(today.getFullYear(), m-1, d); if (x < today) x = new Date(today.getFullYear()+1, m-1, d); return x; };
+  const n = dayNum(), nh = Math.max(100, Math.ceil(n/100)*100);
+  out.push({id:'d'+nh, kind:'day', t:`${nh.toLocaleString()}일`, date:dateOf(nh), theme:'rose'});
+  const sm = mid(startStr()); let yrs = today.getFullYear() - sm.getFullYear(); let ad = new Date(sm); ad.setFullYear(sm.getFullYear()+yrs); if (ad < today) { yrs++; ad = new Date(sm); ad.setFullYear(sm.getFullYear()+yrs); }
+  if (yrs > 0) out.push({id:'y'+yrs, kind:'year', t:`${yrs}주년`, date:ad, theme:'gold'});
+  [['xmas','크리스마스','12-25','green'],['newyear','새해','01-01','night'],['valentine','발렌타인데이','02-14','rose'],['white','화이트데이','03-14','sky'],['pepero','빼빼로데이','11-11','gold']].forEach(([id,t,md,th]) => out.push({id, kind:id, t, date:nextMD(md), theme:th}));
+  const bd = bdays(); if (bd.A) out.push({id:'bdA', kind:'bday', who:'A', t:`${a} 생일`, date:nextMD(bd.A), theme:'sky'}); if (bd.B) out.push({id:'bdB', kind:'bday', who:'B', t:`${b} 생일`, date:nextMD(bd.B), theme:'rose'});
+  return out.map(e => ({...e, dd: Math.round((e.date - today)/864e5)})).sort((x,y) => x.dd - y.dd);
+}
+const EVP = {
+  day:{sub:'백 일마다 오는 우리 날', mis:['지난 100일 사진 중 베스트 1장씩 고르기','100일 동안 제일 고마웠던 순간 말하기','다음 100일 작은 약속 하나','소원권 1장씩 주고받기'], q:['지난 100일 중 제일 좋았던 하루는?','요즘 나한테 제일 고마운 건?','다음 100일 안에 꼭 같이 하고 싶은 건?'], w:['다음 데이트 코스 내 맘대로']},
+  year:{sub:'처음 만난 날, 다시 그날', mis:['처음 만난 장소 다시 가보기','1년 전 오늘 사진 찾아보기','서로에게 상장 하나씩 수여','올해의 우리 노래 정하기'], q:['처음 만났을 때 나 어땠어?','1년 동안 제일 많이 변한 우리 모습은?','내년 이맘때 우리는 뭐 하고 있을까?'], w:['기념일 하루 종일 내 맘대로']},
+  xmas:{sub:'트리 앞에서 한 장', mis:['트리 앞에서 같은 포즈로 사진','1만 원 선물 교환','캐롤 한 곡 같이 부르기','내년 크리스마스 계획 적기'], q:['어릴 때 받은 최고의 선물은?','올해 산타에게 받고 싶은 건?','우리 크리스마스 전통 하나 만든다면?'], w:['따뜻한 음료 배달권','크리스마스 영화 고르기권']},
+  newyear:{sub:'새해 첫 소원은 같이', mis:['올해 목표 3개씩 적기','새해 첫 사진 남기기','연말에 열릴 타임캡슐 편지 쓰기','떡국 같이 먹기'], q:['작년 우리 베스트 모먼트는?','올해 서로에게 바라는 한 가지는?','올해 같이 배우고 싶은 건?'], w:['올해 첫 소원 들어주기']},
+  valentine:{sub:'달달한 하루', mis:['초콜릿 하나씩 직접 고르기','손편지 세 줄','서로의 사랑스러운 점 5개','둘만의 디저트 데이트'], q:['내가 제일 설렜던 순간은?','나만 아는 너의 귀여운 모습은?','우리 사랑을 맛으로 하면?'], w:['디저트 무제한권']},
+  white:{sub:'답장하는 날', mis:['사탕 꽃다발 or 작은 선물','발렌타인 답장 편지','같이 산책 30분','오늘의 커플 사진'], q:['요즘 나한테 하고 싶은 말은?','내 어떤 말에 제일 힘이 났어?','올봄에 같이 가고 싶은 곳은?'], w:['봄 데이트 코스 지정권']},
+  pepero:{sub:'과자 하나, 웃음 하나', mis:['빼빼로 게임 (짧게 남기기)','서로 다른 맛 골라 교환','놀이공원 데이트 계획 세우기'], q:['내가 좋아하는 과자 맞혀봐','우리 둘을 과자로 하면?'], w:['간식 심부름권']},
+  bday:{sub:'오늘의 주인공', mis:['자정에 제일 먼저 축하하기','생일 케이크 + 초','주인공 소원권 3장 발급','1년 전 생일 사진 다시 보기'], q:['올해 생일 소원은?','올해의 나에게 한마디','작년 생일 이후 제일 행복했던 순간은?'], w:['생일 주인공 무엇이든 1회','하루 종일 공주/왕자 대접']}
+};
+function renderEvents(){
+  const ev = eventList();
+  const card = e => `<button class="ev ev-${e.theme}" data-id="${e.id}"><em>${e.dd === 0 ? '오늘' : 'D-' + e.dd}</em><b>${esc(e.t)}</b><span>${fmt(e.date).slice(2)} ${wk(e.date)}</span></button>`;
+  $('#evLane').innerHTML = ev.slice(0,6).map(card).join('');
+  $('#p-events').innerHTML = `<p class="bucket-intro">기념일과 이벤트마다 같이 할 미션, 질문, 소원권, 타임캡슐이 준비돼 있어요.${bdays().A && bdays().B ? '' : ' 설정에서 생일을 넣으면 생일 이벤트도 생겨요.'}</p><div class="ev-grid">${ev.map(card).join('')}</div>`;
+  $$('.ev').forEach(b => b.onclick = () => eventDetail(b.dataset.id));
+}
+function eventDetail(id){
+  const e = eventList().find(x => x.id === id); if (!e) return; const pk = EVP[e.kind] || EVP.day;
+  const key = 'ev:' + e.id + ':' + e.date.getFullYear(); const done = st.get(key, {});
+  sheet(`<div class="ev-hero ev-${e.theme}"><em>${e.dd === 0 ? 'TODAY' : 'D-' + e.dd}</em><h3>${esc(e.t)}</h3><p>${fmt(e.date)} ${wk(e.date)}요일 · ${esc(pk.sub)}</p></div>
+    <h4 class="sh4">미션</h4><ul class="ev-mis">${pk.mis.map((m,i) => `<li data-i="${i}" class="${done[i]?'on':''}"><i>${ic.check}</i><span>${esc(m)}</span></li>`).join('')}</ul>
+    <h4 class="sh4">그날 나눌 질문</h4><div class="ev-q">${pk.q.map(q => `<p>${esc(q)}</p>`).join('')}</div>
+    <h4 class="sh4">추천 소원권</h4><div class="ideas">${pk.w.map(w => `<button data-w="${esc(w)}">+ ${esc(w)}</button>`).join('')}</div>
+    <div class="sheet-acts"><button class="primary" id="evLetter">이 날 열리는 타임캡슐 편지 쓰기</button></div>`, () => {
+    $$('.ev-mis li').forEach(li => li.onclick = () => { const d = st.get(key, {}); d[li.dataset.i] = !d[li.dataset.i]; st.set(key, d); li.classList.toggle('on'); if (pk.mis.every((_,i) => st.get(key, {})[i])) burst(); });
+    $$('#sheetBox .ideas [data-w]').forEach(x => x.onclick = () => { const w = wishes(); w.push({id:uid(), from: e.who ? (e.who === 'A' ? 'B' : 'A') : 'A', title:x.dataset.w, note:e.t, exp:'', created:Date.now(), used:false, mod:Date.now()}); saveWishes(w); renderWish(); x.disabled = true; x.textContent = '발급 완료'; toast('소원권 지갑에 넣었어요'); });
+    $('#evLetter').onclick = () => letterNew(e.date, e.t);
+  });
+}
+
+/* ================= TIME CAPSULE ================= */
+const letters = () => st.get('letters', []);
+const isoToday = () => fmt(new Date()).replace(/\./g, '-');
+function renderLetters(){
+  const [a,b] = names(), ls = letters().slice().sort((x,y) => x.openAt.localeCompare(y.openAt)), today = isoToday();
+  $('#p-letters').innerHTML = `<p class="bucket-intro">정해둔 날이 되기 전에는 열 수 없는 편지. 기념일마다 하나씩 묻어둬요.</p>
+   <button class="pill wide" id="lNew">편지 쓰기</button>
+   <div class="letters">${ls.length ? ls.map(l => { const open = l.openAt <= today; const dd = Math.round((mid(l.openAt) - mid(today))/864e5);
+     return `<button class="letter ${open?'open':''}" data-id="${l.id}"><div class="lt-env">${open ? ic.heart : ic.lock}</div><div><b>${esc(l.from==='A'?a:b)} → ${esc(l.from==='A'?b:a)}</b><span>${open ? `${pdate(l.openAt)} 열림 · 눌러서 읽기` : `${pdate(l.openAt)}에 열려요 · D-${dd}`}</span>${l.tag ? `<em>${esc(l.tag)}</em>` : ''}</div></button>`; }).join('') : `<div class="empty"><b>아직 묻어둔 편지가 없어요</b><p>다음 기념일에 열릴 편지를 써 보세요</p></div>`}</div>`;
+  $('#lNew').onclick = () => letterNew();
+  $$('.letter').forEach(x => x.onclick = () => letterRead(x.dataset.id));
+}
+function letterNew(date, tag){
+  const [a,b] = names(); const def = date ? fmt(date).replace(/\./g,'-') : fmt(dateOf(Math.ceil((dayNum()+1)/100)*100)).replace(/\./g,'-');
+  sheet(`<h3>타임캡슐 편지</h3><div class="field"><label>누가 누구에게</label><div class="seg2" id="lFrom"><button data-v="A" class="on">${esc(a)} → ${esc(b)}</button><button data-v="B">${esc(b)} → ${esc(a)}</button></div></div>
+   <div class="field"><label>열리는 날</label><input id="lDate" type="date" value="${def}"></div>
+   <div class="field"><label>편지</label><textarea id="lBody" class="ta" rows="7" maxlength="1500" placeholder="그날의 너에게…"></textarea></div>
+   <div class="sheet-acts"><button class="primary" id="lOk">봉인하기</button></div><p class="fine">봉인하면 열리는 날까지 아무도 읽을 수 없어요. 쓴 사람도요.</p>`, () => {
+    let from = 'A'; $$('#lFrom button').forEach(x => x.onclick = () => { from = x.dataset.v; $$('#lFrom button').forEach(y => y.classList.toggle('on', y === x)); });
+    $('#lOk').onclick = async () => { const body = $('#lBody').value.trim(), d = $('#lDate').value; if (!body || !d) return toast('날짜와 편지를 써주세요'); if (d <= isoToday()) return toast('내일 이후로 골라주세요');
+      const sealed = await sealText({body}); const l = letters(); l.push({id:uid(), from, openAt:d, tag:tag || '', body:sealed, created:Date.now(), mod:Date.now()}); st.set('letters', l);
+      closeSheet(); go('play'); pane('letters'); renderLetters(); toast('편지를 묻어뒀어요'); };
+  });
+}
+async function letterRead(id){
+  const [a,b] = names(), l = letters().find(x => x.id === id), today = isoToday(); if (!l) return;
+  if (l.openAt > today) { const dd = Math.round((mid(l.openAt) - mid(today))/864e5); return toast(`아직이에요 · ${dd}일 뒤에 열려요`); }
+  let body = ''; try { body = (await openText(l.body)).body; } catch(e) { body = '(이 편지를 열 수 없어요)'; }
+  sheet(`<div class="paper-letter"><p class="pl-to">To. ${esc(l.from==='A'?b:a)}</p><div class="pl-body">${esc(body).replace(/\n/g,'<br>')}</div><p class="pl-from">${dstr(l.created)}, ${esc(l.from==='A'?a:b)}가</p></div><div class="sheet-acts"><button class="danger" id="lDel">편지 지우기</button></div>`, () => {
+    $('#lDel').onclick = () => { if (!confirm('이 편지를 지울까요?')) return; st.set('letters', letters().filter(x => x.id !== id)); const t = st.get('wishDel', []); t.push(id); st.set('wishDel', t); closeSheet(); renderLetters(); };
+  });
+}
+
 /* ================= ALBUM ================= */
 function renderAlbum(){
   $('#albumSub').textContent = `${D.photos.length}장의 장면 · 길게 보면 더 좋아요`;
@@ -345,10 +625,10 @@ function closeSheet(){ $('#sheet').classList.add('hidden'); }
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 function settings(){
   const [a,b] = names();
-  sheet(`<h3>설정</h3><div class="field"><label>나</label><input id="s1" value="${esc(a)}" maxlength="10"></div><div class="field"><label>너</label><input id="s2" value="${esc(b)}" maxlength="10"></div>
+  sheet(`<h3>설정</h3><div class="field"><label>나</label><input id="s1" value="${esc(a)}" maxlength="10"></div><div class="field"><label>너</label><input id="s2" value="${esc(b)}" maxlength="10"></div><div class="two-f"><div class="field"><label>${esc(a)} 생일</label><input id="b1" placeholder="MM-DD" value="${bdays().A||''}" maxlength="5" inputmode="numeric"></div><div class="field"><label>${esc(b)} 생일</label><input id="b2" placeholder="MM-DD" value="${bdays().B||''}" maxlength="5" inputmode="numeric"></div></div>
     <div class="sheet-acts"><button class="primary" id="sOk">저장</button><button id="sLock">지금 잠그기</button><button class="danger" id="sReset">게임 기록 초기화</button><button class="danger" id="sForget">이 기기에서 초대 지우기</button></div>
     <p class="fine">사진과 내용은 암호화되어 있어 초대받은 기기에서 네 자리를 눌러야만 열려요. 10분 넘게 화면을 떠나 있으면 자동으로 잠겨요. 게임 기록은 이 기기에만 저장돼요.</p>`, () => {
-    $('#sOk').onclick = () => { st.set('names', [$('#s1').value.trim() || a, $('#s2').value.trim() || b]); closeSheet(); renderHome(); renderQuiz(); renderAwards(); renderBucket(); toast('저장했어요'); };
+    $('#sOk').onclick = () => { st.set('names', [$('#s1').value.trim() || a, $('#s2').value.trim() || b]); const ok = v => /^\d{2}-\d{2}$/.test(v) ? v : ''; st.set('bdays', {A: ok($('#b1').value.trim()), B: ok($('#b2').value.trim())}); renderEvents(); closeSheet(); renderHome(); renderQuiz(); renderAwards(); renderBucket(); renderWish(); toast('저장했어요'); };
     $('#sLock').onclick = lockNow;
     $('#sReset').onclick = () => { if (confirm('퀴즈·카드·어워즈·버킷리스트·체크 기록을 지울까요?')) { ['quiz','cards','aw','bk','done','prep'].forEach(k => st.del(k)); lockNow(); } };
     $('#sForget').onclick = () => { if (confirm('이 기기에서 초대를 지우면 초대 링크로 다시 열어야 해요. 지울까요?')) { localStorage.clear(); lockNow(); } };

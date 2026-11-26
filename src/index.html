@@ -27,7 +27,7 @@
   <div class="lock-in" id="lockIn">
     <div class="lock-mark"><svg viewBox="0 0 48 48"><path d="M24 41 9.5 27.2A8.7 8.7 0 0 1 21.8 14.9L24 17l2.2-2.1A8.7 8.7 0 0 1 38.5 27.2z"/></svg></div>
     <p class="lock-eyebrow">OUR DAYS</p>
-    <h1 class="lock-title">우리의 날들</h1>
+    <h1 class="lock-title">우리의 날들</h1><p class="lock-love">민교야, 사랑해</p>
     <p class="lock-sub" id="lockSub">둘만 아는 네 자리</p>
     <div class="pin" id="pin"><i></i><i></i><i></i><i></i></div>
     <p class="lock-err" id="lockErr"></p>
@@ -44,6 +44,21 @@
     <h1 class="lock-title">초대받은 기기만<br>열 수 있어요</h1>
     <p class="lock-sub">받은 초대 링크로 한 번 열어주세요.<br>그 다음부터는 네 자리만 누르면 돼요.</p>
   </div>
+</section>
+
+<section id="intro" class="intro hidden">
+  <div class="aurora"><i></i><i></i><i></i></div>
+  <div class="env3d" id="env3d">
+    <div class="e-back"></div>
+    <div class="e-card" id="eCard">
+      <div class="e-photo" id="ePhoto"></div>
+      <p class="e-love" id="eLove">민교야, 사랑해</p>
+      <p class="e-sub" id="eSub"></p>
+    </div>
+    <div class="e-front"></div>
+    <div class="e-flap"><div class="e-seal"><svg viewBox="0 0 48 48"><path d="M24 41 9.5 27.2A8.7 8.7 0 0 1 21.8 14.9L24 17l2.2-2.1A8.7 8.7 0 0 1 38.5 27.2z"/></svg></div></div>
+  </div>
+  <p class="intro-hint" id="introHint">봉투를 눌러 열어요</p>
 </section>
 
 <main id="app" class="hidden">
@@ -72,11 +87,19 @@
       <div class="block">
         <div class="block-h"><h2>같이 하기</h2></div>
         <div class="games">
-          <button class="game g1" data-go="play" data-pane="quiz"><span class="gi">01</span><b>커플 퀴즈</b><em>택시 안, 서로를 얼마나 알까</em></button>
-          <button class="game g2" data-go="play" data-pane="cards"><span class="gi">02</span><b>질문 카드</b><em>카페에서 한 장씩</em></button>
-          <button class="game g3" data-go="play" data-pane="awards"><span class="gi">03</span><b>1000일 어워즈</b><em>저녁, 건배와 함께</em></button>
-          <button class="game g4" data-go="play" data-pane="bucket"><span class="gi">04</span><b>다음 1000일</b><em>봉인했다가 밤에 열기</em></button>
+          <button class="game g1" data-go="play" data-pane="quiz"><span class="motif" data-m="quiz"></span><span class="gi">01</span><b>커플 퀴즈</b><em>택시 안, 서로를 얼마나 알까</em></button>
+          <button class="game g2" data-go="play" data-pane="cards"><span class="motif" data-m="cards"></span><span class="gi">02</span><b>질문 카드</b><em>카페에서 한 장씩</em></button>
+          <button class="game g3" data-go="play" data-pane="awards"><span class="motif" data-m="awards"></span><span class="gi">03</span><b>1000일 어워즈</b><em>저녁, 건배와 함께</em></button>
+          <button class="game g4" data-go="play" data-pane="bucket"><span class="motif" data-m="bucket"></span><span class="gi">04</span><b>다음 1000일</b><em>봉인했다가 밤에 열기</em></button>
         </div>
+      </div>
+      <div class="block">
+        <div class="block-h"><h2>다가오는 이벤트</h2><button class="link" data-go="play" data-pane="events">모두 보기</button></div>
+        <div class="ev-lane" id="evLane"></div>
+      </div>
+      <div class="block">
+        <div class="block-h"><h2>소원권</h2><button class="link" data-go="wish">지갑 열기</button></div>
+        <div class="wish-home" id="wishHome"></div>
       </div>
       <div class="block">
         <div class="block-h"><h2>그날의 우리</h2><button class="link" data-go="album">전체 보기</button></div>
@@ -102,12 +125,24 @@
   <section class="tab" id="t-play">
     <header class="page-h"><p class="eyebrow">TOGETHER</p><h1>같이 하기</h1><p class="page-sub">하루 종일 이 기기 하나로 해요</p></header>
     <nav class="chips" id="chips">
-      <button data-p="quiz" class="on">퀴즈</button><button data-p="cards">질문 카드</button><button data-p="awards">어워즈</button><button data-p="bucket">다음 1000일</button>
+      <button data-p="quiz" class="on">퀴즈</button><button data-p="cards">질문 카드</button><button data-p="awards">어워즈</button><button data-p="bucket">다음 1000일</button><button data-p="mini">미니게임</button><button data-p="events">이벤트</button><button data-p="letters">타임캡슐</button>
     </nav>
     <div class="pane on" id="p-quiz"></div>
     <div class="pane" id="p-cards"></div>
     <div class="pane" id="p-awards"></div>
     <div class="pane" id="p-bucket"></div>
+    <div class="pane" id="p-mini"></div>
+    <div class="pane" id="p-events"></div>
+    <div class="pane" id="p-letters"></div>
+  </section>
+
+  <section class="tab" id="t-wish">
+    <header class="page-h"><p class="eyebrow">WISH COUPONS</p><h1>소원권</h1><p class="page-sub">만들고, 아껴두고, 꼭 쓰기</p></header>
+    <div class="wallet" id="wallet"></div>
+    <nav class="chips" id="wchips"><button data-f="live" class="on">쓸 수 있는</button><button data-f="used">사용한</button><button data-f="all">전체</button></nav>
+    <div class="coupons" id="coupons"></div>
+    <div class="wish-ft"><button class="pill wide ghostline" id="wSync">다른 기기와 맞추기</button></div>
+    <button class="fab" id="wNew" aria-label="소원권 만들기"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>소원권 만들기</span></button>
   </section>
 
   <section class="tab" id="t-album">
@@ -120,6 +155,7 @@
     <button data-t="home" class="on"><svg viewBox="0 0 24 24"><path d="M12 20.5 4.4 13.2a4.9 4.9 0 0 1 6.9-6.9l.7.7.7-.7a4.9 4.9 0 0 1 6.9 6.9z"/></svg><span>우리</span></button>
     <button data-t="day"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>1000일</span></button>
     <button data-t="play"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="9" rx="1.5"/><rect x="13" y="11" width="7" height="9" rx="1.5"/></svg><span>같이 하기</span></button>
+    <button data-t="wish"><svg viewBox="0 0 24 24"><path d="M3.5 8.5V6.5a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1v2a2.5 2.5 0 0 0 0 5v2a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-2a2.5 2.5 0 0 0 0-5z"/><path d="M9.5 5.5v11" stroke-dasharray="1.5 2"/><path d="m14.5 8.3.8 1.6 1.8.3-1.3 1.2.3 1.8-1.6-.8-1.6.8.3-1.8-1.3-1.2 1.8-.3z"/></svg><span>소원권</span></button>
     <button data-t="album"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 15.5-4.5-4.5-8.5 8"/></svg><span>앨범</span></button>
   </nav>
 </main>
