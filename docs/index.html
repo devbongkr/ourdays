@@ -17,7 +17,7 @@
 <title>우리의 날들</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Nanum+Pen+Script&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
-<link rel="stylesheet" href="app.css?v=mwy2w2lk">
+<link rel="stylesheet" href="app.css?v=mx36p3vu">
 </head>
 <body>
 <div class="grain"></div>
@@ -26,7 +26,7 @@
   <div class="aurora"><i></i><i></i><i></i></div>
   <div class="lock-in" id="lockIn">
     <div class="lock-mark"><svg viewBox="0 0 48 48"><path d="M24 41 9.5 27.2A8.7 8.7 0 0 1 21.8 14.9L24 17l2.2-2.1A8.7 8.7 0 0 1 38.5 27.2z"/></svg></div>
-    <p class="lock-eyebrow">OUR DAYS</p>
+    
     <h1 class="lock-title">우리의 날들</h1><p class="lock-love">민교야, 사랑해</p>
     <p class="lock-sub" id="lockSub">둘만 아는 네 자리</p>
     <div class="pin" id="pin"><i></i><i></i><i></i><i></i></div>
@@ -61,7 +61,7 @@
       <div class="hero-slides" id="slides"></div>
       <div class="hero-shade"></div>
       <div class="hero-top">
-        <span class="brand">Our Days</span><span class="presence" id="presence"></span>
+        <span class="brand">우리의 날들</span><span class="presence" id="presence"></span>
         <button class="glass-btn" id="btnSettings" aria-label="설정"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
       </div>
       <div class="hero-body">
@@ -79,7 +79,7 @@
         <div class="miles" id="miles"></div>
       </div>
       <div class="block">
-        <div class="block-h"><h2>같이 하기</h2></div>
+        <div class="block-h"><h2>같이 하기</h2><button class="link" data-go="play">전체</button></div>
         <div class="games">
           <button class="game g1" data-go="play" data-pane="quiz"><span class="motif" data-m="quiz"></span><span class="gi">01</span><b>커플 퀴즈</b><em>택시 안, 서로를 얼마나 알까</em></button>
           <button class="game g2" data-go="play" data-pane="cards"><span class="motif" data-m="cards"></span><span class="gi">02</span><b>질문 카드</b><em>카페에서 한 장씩</em></button>
@@ -104,7 +104,7 @@
   </section>
 
   <section class="tab" id="t-day">
-    <header class="page-h"><p class="eyebrow">THE 1000TH DAY</p><h1>1000일의 하루</h1><p class="page-sub" id="daySub"></p>
+    <header class="page-h"><h1>1000일의 하루</h1><p class="page-sub" id="daySub"></p>
       <div class="progress"><div class="bar"><i id="dayBar"></i></div><span id="dayPct"></span></div>
     </header>
     <div class="now-card hidden" id="nowCard"></div>
@@ -117,22 +117,12 @@
   </section>
 
   <section class="tab" id="t-play">
-    <header class="page-h"><p class="eyebrow">TOGETHER</p><h1>같이 하기</h1><p class="page-sub">하루 종일 이 기기 하나로 해요</p></header>
-    <nav class="chips" id="chips">
-      <button data-p="quiz" class="on">퀴즈</button><button data-p="cards">질문 카드</button><button data-p="awards">어워즈</button><button data-p="bucket">다음 1000일</button><button data-p="mini">미니게임</button><button data-p="rank">랭킹</button><button data-p="events">이벤트</button><button data-p="letters">타임캡슐</button>
-    </nav>
-    <div class="pane on" id="p-quiz"></div>
-    <div class="pane" id="p-cards"></div>
-    <div class="pane" id="p-awards"></div>
-    <div class="pane" id="p-bucket"></div>
-    <div class="pane" id="p-mini"></div>
-    <div class="pane" id="p-rank"></div>
-    <div class="pane" id="p-events"></div>
-    <div class="pane" id="p-letters"></div>
+    <header class="page-h"><h1>같이 하기</h1></header>
+    <div class="hub" id="hub"></div>
   </section>
 
   <section class="tab" id="t-wish">
-    <header class="page-h"><p class="eyebrow">WISH COUPONS</p><h1>소원권</h1><p class="page-sub">만들고, 아껴두고, 꼭 쓰기</p></header>
+    <header class="page-h"><h1>소원권</h1></header>
     <div class="wallet" id="wallet"></div>
     <div class="wish-new"><button class="fab" id="wNew"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>소원권 만들기</span></button></div>
     <nav class="chips" id="wchips"><button data-f="live" class="on">쓸 수 있는</button><button data-f="used">사용한</button><button data-f="all">전체</button></nav>
@@ -141,7 +131,7 @@
   </section>
 
   <section class="tab" id="t-album">
-    <header class="page-h"><p class="eyebrow">ARCHIVE</p><h1>우리의 장면들</h1><p class="page-sub" id="albumSub"></p></header>
+    <header class="page-h"><h1>앨범</h1><p class="page-sub" id="albumSub"></p></header>
     <div class="compare" id="compare"></div>
     <div id="albumBody"></div>
   </section>
@@ -155,6 +145,9 @@
   </nav>
 </main>
 
+<section class="screen hidden" id="screen"><header class="sc-bar"><button class="sc-back" id="scBack" aria-label="뒤로"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><h2 id="scTitle"></h2><span></span></header><div class="sc-body" id="scBody"></div></section>
+<div class="hidden" id="paneStore"><div class="pane" id="p-quiz"></div><div class="pane" id="p-cards"></div><div class="pane" id="p-awards"></div><div class="pane" id="p-bucket"></div><div class="pane" id="p-mini"></div><div class="pane" id="p-rank"></div><div class="pane" id="p-events"></div><div class="pane" id="p-letters"></div></div>
+
 <div class="viewer hidden" id="viewer">
   <div class="v-top"><button class="glass-btn" id="vClose" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="v-meta"><b id="vDate"></b><span id="vDay"></span></div><button class="glass-btn" id="vMore" aria-label="더보기"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button></div>
   <div class="v-stage" id="vStage"><img id="vImg" alt="" draggable="false"></div>
@@ -163,6 +156,6 @@
 
 <div class="sheet hidden" id="sheet"><div class="sheet-box" id="sheetBox"></div></div>
 <div class="toast" id="toast"></div>
-<script src="app.js?v=mwy2w2lk"></script>
+<script src="app.js?v=mx36p3vu"></script>
 </body>
 </html>
