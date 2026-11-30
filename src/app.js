@@ -82,15 +82,16 @@ function renderLockMsg(){
 function dots(){ $$('#pin i').forEach((d,i) => d.classList.toggle('on', i < pin.length)); }
 async function tryPin(){
   if (renderLockMsg()) { pin=''; dots(); return; }
+  $('#lockErr').textContent = '여는 중…'; $('#pad').classList.add('busy');
   try {
     KEY = await derive(pin);
     const b = await fetchOpen('data.bin');
     D = JSON.parse(dec.decode(b));
-    st.set('guard', {fails:0, until:0});
+    st.set('guard', {fails:0, until:0}); $('#lockErr').textContent = ''; $('#pad').classList.remove('busy');
     $('#pin').classList.add('ok');
     setTimeout(() => st.get('me') ? intro() : whoAmI(intro), 260);
   } catch (e) {
-    KEY = null;
+    KEY = null; $('#pad').classList.remove('busy');
     const g = lockState(); g.fails = (g.fails||0) + 1;
     if (g.fails >= MAX_TRY) { g.until = Date.now() + LOCK_MS; g.fails = 0; }
     st.set('guard', g);
@@ -183,7 +184,7 @@ const focusLater = el => { if (!el) return; setTimeout(() => { if (el.isConnecte
 /* ================= PLAY HUB ================= */
 function renderHub(){
   const box = $('#hub'); if (!box) return; const [a,b] = names();
-  const q = st.get('quiz', {i:0, r:{}}), qN = D.quiz.length, qi = Math.min(q.i||0, qN);
+  const q = st.get('quiz', {i:0, r:{}}), qN = QZ().length, qi = Math.min(q.i||0, qN);
   const awI = Math.min(st.get('awI', 0), D.awards.length), c2 = st.get('cards2', {n:0}), bk = st.get('bk', {});
   const bkS = bk.stage === 'list' ? '리스트 완성' : bk.open ? '공개 중' : (bk.sA && bk.sB) ? '봉투 2개 도착' : (bk.sA || bk.sB) ? '봉투 1개 봉인됨' : '아직 안 씀';
   const sc = st.get('scores', {log:[]}).log || [], wa = sc.filter(x => x.w==='A').length, wb = sc.filter(x => x.w==='B').length;
@@ -293,30 +294,32 @@ function prog(){ const all = $$('#story .stop'), d = all.filter(x => x.classList
 function markStory(){
   const cur = currentStop(), nc = $('#nowCard');
   $$('#story .stop').forEach(li => li.classList.toggle('cur', !!cur && li.dataset.t === cur.t));
-  if (cur) { const li = $(`#story .stop[data-t="${cur.t}"]`); li && li.classList.add('open'); nc.classList.remove('hidden'); nc.innerHTML = `<p class="k">NOW · ${cur.t}</p><h3>${esc(cur.name)}</h3><p>${esc((cur.play||[])[0] || cur.desc)}</p>`; }
+  if (cur) { const li = $(`#story .stop[data-t="${cur.t}"]`); li && li.classList.add('open'); nc.classList.remove('hidden'); nc.innerHTML = `<p class="k">지금 · ${cur.t}</p><h3>${esc(cur.name)}</h3><p>${esc((cur.play||[])[0] || cur.desc)}</p>`; }
   else { nc.classList.add('hidden'); const f = $('#story .stop'); if (f && !$('#story .stop.open')) f.classList.add('open'); }
 }
 
 /* ================= QUIZ (fast flow) ================= */
+const QZ = () => st.get('quizSet', null) || D.quiz;
+function newQuizSet(){ const pool = (D.quizPool || D.quiz).slice(); for (let i = pool.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [pool[i],pool[j]] = [pool[j],pool[i]]; } st.set('quizSet', pool.slice(0,10)); }
 // 번갈아 맞히기: 짝수 문제는 B가, 홀수 문제는 A가 답함. 입력 → 엔터 → 맞았어? ⭕/❌ → 자동 다음
 function quizWho(i){ return i % 2 === 0 ? 'B' : 'A'; }
 function renderQuiz(){
-  const [a,b] = names(), q = st.get('quiz', {i:0, r:{}, ans:{}}), N = D.quiz.length, box = $('#p-quiz');
+  const [a,b] = names(), q = st.get('quiz', {i:0, r:{}, ans:{}}), N = QZ().length, box = $('#p-quiz');
   q.ans = q.ans || {};
   const sa = Object.values(q.r).filter(x => x==='A').length, sb = Object.values(q.r).filter(x => x==='B').length;
   const nm = k => k === 'A' ? a : b;
-  const board = `<div class="board mini-board"><div class="p ${sa>sb?'lead':''}"><b id="scA">${sa}</b><span>${esc(a)}</span></div><div class="dots-run">${D.quiz.map((_,i) => `<i class="${i===q.i?'on':q.r[i]==='N'?'x':q.r[i]?'ok':''}"></i>`).join('')}</div><div class="p ${sb>sa?'lead':''}"><b id="scB">${sb}</b><span>${esc(b)}</span></div></div>`;
+  const board = `<div class="board mini-board"><div class="p ${sa>sb?'lead':''}"><b id="scA">${sa}</b><span>${esc(a)}</span></div><div class="dots-run">${QZ().map((_,i) => `<i class="${i===q.i?'on':q.r[i]==='N'?'x':q.r[i]?'ok':''}"></i>`).join('')}</div><div class="p ${sb>sa?'lead':''}"><b id="scB">${sb}</b><span>${esc(b)}</span></div></div>`;
   if (q.i >= N) {
     const tie = sa === sb, loser = sa < sb ? 'A' : 'B'; if (!q.rec) { q.rec = 1; st.set('quiz', q); recordGame('quiz', sa, sb); }
     box.innerHTML = board + `<div class="flow-card result"><div class="trophy">${tie?'🤝':'🏆'}</div><h3>${tie ? '무승부!<br>벌칙은 둘 다' : `오늘 밤 벌칙은<br><span class="rose">${esc(nm(loser))}</span>`}</h3><p>${sa} : ${sb}</p>${tie ? '' : `<button class="pill rose" id="lwIssue">${esc(nm(loser))}에게 소원권 받기</button>`}</div>
-      <div class="recap">${D.quiz.map((t,i) => `<div class="rc ${q.r[i]==='N'?'x':q.r[i]?'ok':''}"><small>Q${i+1} · ${esc(nm(quizWho(i)))}</small><p>${esc(t)}</p><b>${esc(q.ans[i] || '—')}</b></div>`).join('')}</div>
-      <div class="navrow center"><button id="qReset">처음부터 다시</button></div>`;
+      <div class="recap">${QZ().map((t,i) => `<div class="rc ${q.r[i]==='N'?'x':q.r[i]?'ok':''}"><small>Q${i+1} · ${esc(nm(quizWho(i)))}</small><p>${esc(t)}</p><b>${esc(q.ans[i] || '—')}</b></div>`).join('')}</div>
+      <div class="navrow center"><button id="qReset">새 문제로 한 판 더</button></div>`;
     if (!tie) bindLoser(loser, '퀴즈 승자 소원 하나');
-    $('#qReset').onclick = () => { st.set('quiz', {i:0, r:{}, ans:{}}); renderQuiz(); };
+    $('#qReset').onclick = () => { newQuizSet(); st.set('quiz', {i:0, r:{}, ans:{}}); renderQuiz(); };
     return;
   }
   const who = quizWho(q.i), asker = who === 'A' ? 'B' : 'A';
-  box.innerHTML = board + `<div class="flow-card q-card" id="qCard"><p class="q-who"><b>${esc(nm(asker))}</b>${josa(nm(asker),'이','가')} 묻고 <b>${esc(nm(who))}</b>${josa(nm(who),'이','가')} 맞혀요</p><span class="q-no">${String(q.i+1).padStart(2,'0')}</span><h3>${esc(D.quiz[q.i])}</h3>
+  box.innerHTML = board + `<div class="flow-card q-card" id="qCard"><p class="q-who"><b>${esc(nm(asker))}</b>${josa(nm(asker),'이','가')} 묻고 <b>${esc(nm(who))}</b>${josa(nm(who),'이','가')} 맞혀요</p><span class="q-no">${String(q.i+1).padStart(2,'0')}</span><h3>${esc(QZ()[q.i])}</h3>
      <form class="quick" id="qForm" autocomplete="off"><input id="qIn" maxlength="30" placeholder="${esc(nm(who))}의 답" value="${esc(q.ans[q.i]||'')}" enterkeyhint="done"><button aria-label="입력"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
      <div class="judge hidden" id="judge"><p>${esc(nm(asker))}, 맞았어?</p><div><button class="j-o" data-j="1">맞았어</button><button class="j-x" data-j="0">땡</button></div></div></div>
     <div class="navrow"><button id="qBack">이전</button><button id="qSkip">말로 하고 넘기기</button></div>`;
@@ -336,14 +339,16 @@ function renderQuiz(){
 
 /* ================= CARDS (30분 플레이) ================= */
 const DECKS = {
-  '추억': ['나를 처음 봤을 때 첫인상은 어땠어?','"아, 이 사람이다" 싶었던 순간은 언제야?','1000일 중에 제일 다시 돌아가고 싶은 하루는?','우리가 제일 많이 웃었던 날은 언제였을까?','처음 손잡았던 날 기억나? 그때 무슨 생각했어?','우리 첫 여행에서 제일 기억에 남는 장면은?','나한테 처음 반한 포인트는 뭐야?','사귀기 전에 나 때문에 설렜던 순간 있어?','우리가 처음 싸웠던 날 기억나? 지금 생각하면?','내가 해준 것 중에 아직도 기억나는 작은 일은?','같이 먹은 음식 중에 최고의 한 끼는?','우리 사진 중에 제일 좋아하는 사진은?','연애 초반의 나와 지금의 나, 뭐가 달라졌어?','나랑 있을 때 제일 편했던 순간은?','우리만 아는 웃긴 사건 하나 꺼내봐'],
-  '설렘': ['요즘 나한테 제일 설렜던 순간은?','나만 아는 너의 귀여운 모습은?','내가 어떤 옷 입었을 때 제일 좋아?','나를 한 단어로 표현하면?','나한테 들었던 말 중에 제일 좋았던 말은?','내 목소리가 제일 좋을 때는 언제야?','지금 나한테 해주고 싶은 말 한마디','나랑 데이트하기 전날 무슨 생각해?','내가 제일 멋있어 보였던 순간은?','우리 커플을 노래 제목으로 표현하면?','나한테 한 번 더 듣고 싶은 말이 있다면?','오늘 내 모습 중에 제일 좋은 점은?','내 습관 중에 은근 좋아하는 거 있어?','나 생각하면 떠오르는 색깔은?'],
-  '솔직': ['말은 못 했지만 고마웠던 순간이 있어?','나한테 서운했는데 말 못 했던 적 있어?','나한테 바라는 거 딱 하나만 말해봐','우리가 더 잘 맞으려면 뭘 하면 좋을까?','싸울 때 내가 어떻게 해주면 빨리 풀려?','요즘 제일 힘든 거 하나만 말해줄래?','내가 고쳤으면 하는 작은 습관 하나','내가 몰라줘서 아쉬웠던 노력이 있어?','나 때문에 생긴 너의 새로운 습관이나 취향은?','나랑 있으면서 포기한 거 있어?','요즘 나한테 제일 고마운 건?','혼자만의 시간이 필요할 땐 어떻게 말해줄래?','우리 연애에서 꼭 지키고 싶은 규칙 하나'],
-  '미래': ['10년 뒤 우리는 어떤 하루를 보내고 있을까?','같이 살게 되면 꼭 하고 싶은 것은?','우리 집 인테리어 하나만 정한다면?','같이 키우고 싶은 반려동물은?','5년 안에 같이 가고 싶은 나라는?','나이 들어서 같이 하고 싶은 취미는?','우리 둘이 가게를 낸다면 무슨 가게?','내년 이맘때 우리는 뭐 하고 있을까?','우리만의 기념일 전통 하나 만든다면?','언젠가 같이 배우고 싶은 것은?','우리 아이가 생긴다면 닮았으면 하는 내 모습은?','은퇴하면 어디서 살고 싶어?'],
-  '취향': ['무인도에 딱 하나 가져간다면?','평생 한 가지 음식만 먹는다면?','초능력 하나 가질 수 있다면?','다시 태어나면 뭘로 태어나고 싶어?','제일 좋아하는 계절과 이유는?','최근에 빠진 노래 하나 들려줘','인생 영화 하나만 고른다면?','돈 걱정 없으면 하루를 어떻게 보낼래?','스트레스 풀리는 나만의 방법은?','요즘 갖고 싶은 거 하나','어릴 때 꿈은 뭐였어?','제일 자신 있는 요리는?','혼자 가장 하고 싶은 여행지는?'],
-  '상상': ['우리가 처음부터 친구였다면 어땠을까?','하루 동안 서로 몸이 바뀌면 뭐 할래?','타임머신이 있다면 우리 언제로 갈래?','내가 연예인이라면 어떤 장르일 것 같아?','우리 연애가 드라마라면 제목은?','우리 둘이 좀비 세상에서 살아남는다면 역할은?','내가 동물이라면 뭘 것 같아?','우리 커플 굿즈를 만든다면?','1억이 생기면 우리 뭐 할까?','나를 게임 캐릭터로 만들면 스킬은?']
+  '추억': ['나를 처음 봤을 때 첫인상은 어땠어?','"아, 이 사람이다" 싶었던 순간은 언제야?','1000일 중에 제일 다시 돌아가고 싶은 하루는?','우리가 제일 많이 웃었던 날은 언제였을까?','처음 손잡았던 날 기억나? 그때 무슨 생각했어?','우리 첫 여행에서 제일 기억에 남는 장면은?','나한테 처음 반한 포인트는 뭐야?','사귀기 전에 나 때문에 설렜던 순간 있어?','우리가 처음 싸웠던 날 기억나? 지금 생각하면?','내가 해준 것 중에 아직도 기억나는 작은 일은?','같이 먹은 음식 중에 최고의 한 끼는?','우리 사진 중에 제일 좋아하는 사진은?','연애 초반의 나와 지금의 나, 뭐가 달라졌어?','나랑 있을 때 제일 편했던 순간은?','우리만 아는 웃긴 사건 하나 꺼내봐','처음 우리 집 근처에 왔던 날 기억나?','비 오는 날 우리 데이트 중에 기억나는 거 있어?','내가 처음 울었던 걸 본 날 기억나?','우리 첫 기념일에 뭐 했는지 기억나?','같이 본 것 중에 제일 좋았던 풍경은?'],
+  '설렘': ['요즘 나한테 제일 설렜던 순간은?','나만 아는 너의 귀여운 모습은?','내가 어떤 옷 입었을 때 제일 좋아?','나를 한 단어로 표현하면?','나한테 들었던 말 중에 제일 좋았던 말은?','내 목소리가 제일 좋을 때는 언제야?','지금 나한테 해주고 싶은 말 한마디','나랑 데이트하기 전날 무슨 생각해?','내가 제일 멋있어 보였던 순간은?','우리 커플을 노래 제목으로 표현하면?','나한테 한 번 더 듣고 싶은 말이 있다면?','오늘 내 모습 중에 제일 좋은 점은?','내 습관 중에 은근 좋아하는 거 있어?','나 생각하면 떠오르는 색깔은?','내가 연락했을 때 제일 기분 좋은 타이밍은?','나랑 걷는 거 좋아? 어디 걷는 게 제일 좋아?','내 사진 중에 몰래 저장해둔 거 있어?','내가 어떻게 불러줄 때 제일 좋아?'],
+  '솔직': ['말은 못 했지만 고마웠던 순간이 있어?','나한테 서운했는데 말 못 했던 적 있어?','나한테 바라는 거 딱 하나만 말해봐','우리가 더 잘 맞으려면 뭘 하면 좋을까?','싸울 때 내가 어떻게 해주면 빨리 풀려?','요즘 제일 힘든 거 하나만 말해줄래?','내가 고쳤으면 하는 작은 습관 하나','내가 몰라줘서 아쉬웠던 노력이 있어?','나 때문에 생긴 너의 새로운 습관이나 취향은?','나랑 있으면서 포기한 거 있어?','요즘 나한테 제일 고마운 건?','혼자만의 시간이 필요할 땐 어떻게 말해줄래?','우리 연애에서 꼭 지키고 싶은 규칙 하나','내가 제일 미안했던 날은 언제였어?','나한테 질투 났던 적 있어?','내가 너를 위로해줬던 말 중에 기억나는 거 있어?'],
+  '미래': ['10년 뒤 우리는 어떤 하루를 보내고 있을까?','같이 살게 되면 꼭 하고 싶은 것은?','우리 집 인테리어 하나만 정한다면?','같이 키우고 싶은 반려동물은?','5년 안에 같이 가고 싶은 나라는?','나이 들어서 같이 하고 싶은 취미는?','우리 둘이 가게를 낸다면 무슨 가게?','내년 이맘때 우리는 뭐 하고 있을까?','우리만의 기념일 전통 하나 만든다면?','언젠가 같이 배우고 싶은 것은?','은퇴하면 어디서 살고 싶어?','2000일에는 뭐 하고 싶어?','같이 꼭 보고 싶은 공연이나 경기는?','우리 둘만의 여행 루틴을 만든다면?'],
+  '취향': ['무인도에 딱 하나 가져간다면?','평생 한 가지 음식만 먹는다면?','초능력 하나 가질 수 있다면?','다시 태어나면 뭘로 태어나고 싶어?','제일 좋아하는 계절과 이유는?','최근에 빠진 노래 하나 들려줘','인생 영화 하나만 고른다면?','돈 걱정 없으면 하루를 어떻게 보낼래?','스트레스 풀리는 나만의 방법은?','요즘 갖고 싶은 거 하나','어릴 때 꿈은 뭐였어?','제일 자신 있는 요리는?','혼자 가장 하고 싶은 여행지는?','아침형이야 저녁형이야? 이유는?','제일 좋아하는 냄새는?','최고의 비 오는 날 메뉴는?'],
+  '상상': ['우리가 처음부터 친구였다면 어땠을까?','하루 동안 서로 몸이 바뀌면 뭐 할래?','타임머신이 있다면 우리 언제로 갈래?','내가 연예인이라면 어떤 장르일 것 같아?','우리 연애가 드라마라면 제목은?','좀비 세상에서 우리 역할은?','내가 동물이라면 뭘 것 같아?','우리 커플 굿즈를 만든다면?','1억이 생기면 우리 뭐 할까?','나를 게임 캐릭터로 만들면 스킬은?','우리가 고등학교 같은 반이었다면?','내가 갑자기 투명인간이 되면 제일 먼저 뭐 할 것 같아?','우리 둘이 예능에 나간다면 무슨 프로?'],
+  '웃긴': ['내 흑역사 중에 아는 거 하나 말해봐','내 잠버릇 중에 제일 웃긴 거','내가 제일 웃겼던 말실수는?','나 따라하기 1개 해봐','내가 제일 못생기게 나온 사진은?','내가 술 마시면 어떻게 돼?','우리 둘 중에 누가 더 길치야? 증거는?','내가 제일 이상하게 먹는 음식 조합은?','내 성대모사 해봐','내가 제일 쓸데없이 진지했던 순간은?'],
+  '연애관': ['좋은 연애는 뭐라고 생각해?','연인 사이에 꼭 필요한 한 가지는?','기념일은 어떻게 챙기는 게 좋아?','연락은 얼마나 자주가 딱 좋아?','싸운 날 꼭 지키고 싶은 거 있어?','서로의 친구들과는 어떻게 지내고 싶어?','오래 사귀어도 지키고 싶은 설렘 하나','우리 연애에서 제일 잘하고 있는 점은?','사랑한다는 걸 제일 잘 느끼는 순간은?','우리 커플 규칙을 3개 만든다면?']
 };
-const MISSIONS = ['10초 동안 눈 마주치기 (웃으면 다시)','서로 칭찬 3개씩 번갈아 말하기','지금 바로 셀카 한 장 찍기','상대 손 잡고 우리 노래 한 소절','상대가 고른 이모티콘으로만 대화 1분','서로의 첫인상 성대모사 하기','지금 상대에게 소원권 1장 발급하기','"사랑해"를 3가지 말투로 말하기','상대의 좋은 점을 5초 안에 3개','오늘 데이트 베스트 순간 하나씩','서로 별명 새로 지어주기','30초 동안 꼭 안아주기'];
+const MISSIONS = ['10초 동안 눈 마주치기 (웃으면 다시)','서로 칭찬 3개씩 번갈아 말하기','지금 바로 셀카 한 장 찍기','상대 손 잡고 우리 노래 한 소절','상대가 고른 이모티콘으로만 대화 1분','서로의 첫인상 성대모사 하기','지금 상대에게 소원권 1장 발급하기','"사랑해"를 3가지 말투로 말하기','상대의 좋은 점 5초 안에 3개','오늘 데이트 베스트 순간 하나씩','서로 별명 새로 지어주기','30초 동안 꼭 안아주기','상대 얼굴 10초 보고 그리기','서로 오늘 사진 한 장씩 골라 서로에게 보내기','상대 장점으로 삼행시 짓기','둘이 같은 포즈로 사진 찍기','서로 손 사진 찍기','눈 감고 상대 손 찾기','상대가 좋아하는 노래 1절 같이 듣기','"고마워" 이유 붙여서 3번 말하기','다음 데이트 장소 지금 정하기','상대 머리 쓰다듬어주기 10초','폰 내려놓고 1분 동안 대화만 하기','서로에게 한 줄 편지 쓰기 (메모장)','같이 하트 만들고 사진 찍기'];
 const deckCards = cat => cat === '전체' ? Object.entries(DECKS).flatMap(([c,l]) => l.map(q => ({c, q}))).concat(st.get('myCards', []).map(q => ({c:'우리', q})))
   : cat === '우리' ? st.get('myCards', []).map(q => ({c:'우리', q})) : (DECKS[cat] || []).map(q => ({c:cat, q}));
 const allCards = () => deckCards('전체').map(x => x.q);
@@ -458,12 +463,12 @@ function renderAwards(){
 
 /* ================= NEXT 1000 (30분 플레이) ================= */
 const IDEA_CATS = {
-  '여행': ['제주도 한 달 살기','일본 소도시 기차 여행','바다 보이는 숙소에서 일출 보기','캠핑카 타고 1박','유럽 크리스마스 마켓','국내 섬 투어','부모님 모시고 여행','오로라 보러 가기'],
-  '도전': ['같이 10km 마라톤 완주','스쿠버다이빙 자격증','번지점프 or 스카이다이빙','둘이 영상 브이로그 10편','커플 바디프로필','등산 100대 명산 5곳','서핑 배우기'],
-  '일상': ['매주 일요일 브런치 데이트','한 달에 한 번 편지 쓰기','같이 운동 루틴 만들기','동네 단골집 만들기','폰 없이 하루 보내기','같이 책 한 권씩 읽고 얘기하기'],
-  '기념': ['매년 같은 장소에서 사진 찍기','1주년마다 타임캡슐 편지','커플링 맞추기','우리만의 기념일 만들기','100일마다 작은 선물 교환'],
-  '배움': ['같이 요리 클래스','커플 댄스 배우기','도자기 원데이 클래스','외국어 하나 같이 공부','악기 하나씩 배워서 합주','와인 공부'],
-  '함께': ['같이 살 집 구하기','반려식물 키우기','양가 가족 모임','둘이 모은 돈으로 큰 선물','봉사활동 같이 하기','둘만의 플레이리스트 100곡']
+  '여행': ['제주도 한 달 살기','일본 소도시 기차 여행','바다 보이는 숙소에서 일출 보기','캠핑카 타고 1박','유럽 크리스마스 마켓','국내 섬 투어','부모님 모시고 여행','오로라 보러 가기','벚꽃 시즌 경주','겨울 온천 여행','해외에서 생일 보내기','기차 타고 부산 당일치기'],
+  '도전': ['같이 10km 마라톤 완주','스쿠버다이빙 자격증','번지점프 or 스카이다이빙','둘이 영상 브이로그 10편','커플 바디프로필','등산 명산 5곳','서핑 배우기','하루에 만 보 한 달 챌린지','둘이 요리 대회 열기','밤새 영화 마라톤'],
+  '일상': ['매주 일요일 브런치 데이트','한 달에 한 번 편지 쓰기','같이 운동 루틴 만들기','동네 단골집 만들기','폰 없이 하루 보내기','같이 책 읽고 얘기하기','같이 장 보고 요리하기','매일 잠들기 전 통화 5분','주말 아침 산책'],
+  '기념': ['매년 같은 장소에서 사진 찍기','1주년마다 타임캡슐 편지','커플링 맞추기','우리만의 기념일 만들기','100일마다 작은 선물 교환','2000일 파티 열기','우리 사진으로 앨범 만들기'],
+  '배움': ['같이 요리 클래스','커플 댄스 배우기','도자기 원데이 클래스','외국어 하나 같이 공부','악기 배워서 합주','와인 공부','필름카메라 배우기','꽃꽂이 원데이 클래스'],
+  '함께': ['같이 살 집 구하기','반려식물 키우기','양가 가족 모임','둘이 모은 돈으로 큰 선물','봉사활동 같이 하기','둘만의 플레이리스트 100곡','같이 적금 들기','친구들 초대해서 집들이']
 };
 const WHEN = [['soon','이번 계절'],['year','1년 안에'],['k','1000일 안에'],['some','언젠가']];
 const fuzzy = (x,y) => { const n = s => s.replace(/[^가-힣a-z0-9]/gi,''); const A = n(x), B = n(y); if (!A || !B) return false; if (A.includes(B) || B.includes(A)) return true; const bg = s => new Set([...Array(Math.max(0,s.length-1))].map((_,i) => s.slice(i,i+2))); const ba = bg(A), bb = bg(B); let k = 0; ba.forEach(v => { if (bb.has(v)) k++; }); return k >= 2 && k / Math.min(ba.size, bb.size) >= .5; };
@@ -664,9 +669,9 @@ function intro(){
 }
 
 /* ================= MINI GAMES ================= */
-const BAL = ['평생 여름 vs 평생 겨울','연락 자주 vs 만나면 진하게','바다 여행 vs 산 여행','깻잎 떼주기 OK vs 절대 NO','기념일은 이벤트 vs 편하게 맛집','아침형 데이트 vs 밤형 데이트','싸우면 바로 풀기 vs 하루 생각하고 풀기','짜장 vs 짬뽕','집 데이트 vs 밖 데이트','깜짝 선물 vs 갖고 싶은 거 말해서 받기','사진 많이 찍기 vs 눈으로 담기','10년 뒤 서울 vs 바닷가 마을'];
-const TELE = ['우리 첫 데이트 하면 떠오르는 한 단어','지금 제일 먹고 싶은 음식','우리 커플을 동물로 하면?','다음 여행지','상대의 매력 한 단어','올해 우리의 노래','우리 둘의 별명 하나','지금 가고 싶은 동네'];
-const RL = {'오늘 뭐 먹지':['떡볶이','파스타','초밥','삼겹살','마라탕','버거','쌀국수','치킨'],'오늘의 벌칙':['애교 3종','업어주기 30초','노래 한 소절','설거지','음료 쏘기','칭찬 10개'],'데이트 정하기':['한강 산책','영화','전시','카페 투어','보드게임 카페','드라이브']};
+const BAL = ['평생 여름 vs 평생 겨울','연락 자주 vs 만나면 진하게','바다 여행 vs 산 여행','깻잎 떼주기 OK vs 절대 NO','기념일은 이벤트 vs 편하게 맛집','아침형 데이트 vs 밤형 데이트','싸우면 바로 풀기 vs 하루 생각하고 풀기','짜장 vs 짬뽕','집 데이트 vs 밖 데이트','깜짝 선물 vs 갖고 싶은 거 말해서 받기','사진 많이 찍기 vs 눈으로 담기','10년 뒤 서울 vs 바닷가 마을','부먹 vs 찍먹','민초 vs 반민초','영화관 vs 집에서 OTT','계획 여행 vs 즉흥 여행','강아지 vs 고양이','카톡 길게 vs 전화 짧게','데이트 비용 번갈아 vs 통장 같이','연인의 이성 친구 OK vs 싫어','매일 1시간 통화 vs 주말에 하루 종일','달달한 디저트 vs 매운 음식','캠핑 vs 호캉스','커플템 대놓고 vs 은근히','첫눈 오는 날 만나기 vs 따뜻한 집에서 영상통화','놀이공원 vs 전시회','편지 받기 vs 꽃 받기','먼저 연락하는 쪽 vs 기다리는 쪽','10년 전으로 vs 10년 후로','눈치 빠른 연인 vs 솔직한 연인','하루 종일 같이 vs 반나절 꽉 차게','노래방 vs 보드게임 카페','추억 사진 다시 보기 vs 새 사진 찍기','생일에 여행 vs 생일에 파티','둘만의 비밀 많이 vs 비밀 없이'];
+const TELE = ['우리 첫 데이트 하면 떠오르는 한 단어','지금 제일 먹고 싶은 음식','우리 커플을 동물로 하면?','다음 여행지','상대의 매력 한 단어','올해 우리의 노래','우리 둘의 별명 하나','지금 가고 싶은 동네','우리 집 반려동물 이름','둘이 같이 먹은 최고의 디저트','상대가 제일 많이 하는 말','우리 커플 색깔','오늘 데이트 한 단어 요약','다음 기념일 선물','상대를 과일로 하면?','우리 연애를 날씨로 하면?','둘이 제일 자주 간 곳','상대의 최애 간식','우리에게 어울리는 영화 장르','지금 기분 한 단어','상대가 제일 귀여울 때','둘이 같이 배우고 싶은 것','상대의 최애 음료','우리 연애 키워드 하나','지금 제일 하고 싶은 데이트'];
+const RL = {'오늘 뭐 먹지':['떡볶이','파스타','초밥','삼겹살','마라탕','버거','쌀국수','치킨'],'오늘의 벌칙':['애교 3종','업어주기 30초','노래 한 소절','설거지','음료 쏘기','칭찬 10개'],'데이트 정하기':['한강 산책','영화','전시','카페 투어','보드게임 카페','드라이브'],'사진 포즈':['볼 뽀뽀','하트 만들기','등 맞대기','서로 가리키기','점프샷','손잡고 뒷모습']};
 function overlay(html){
   let o = $('#gameOv'); if (!o) { o = document.createElement('div'); o.id = 'gameOv'; o.className = 'game-ov hidden'; document.body.appendChild(o); }
   o.innerHTML = `<button class="glass-btn ov-x" id="ovX" aria-label="닫기"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button><div class="ov-in">${html}</div>`;
@@ -950,7 +955,7 @@ function renderLetters(){
   $$('.letter').forEach(x => x.onclick = () => letterRead(x.dataset.id));
 }
 function letterNew(date, tag){
-  const [a,b] = names(); const def = date ? fmt(date).replace(/\./g,'-') : fmt(dateOf(Math.ceil((dayNum()+1)/100)*100)).replace(/\./g,'-');
+  const [a,b] = names(); const nextH = fmt(dateOf(Math.ceil((dayNum()+1)/100)*100)).replace(/\./g,'-'); let def = date ? fmt(date).replace(/\./g,'-') : nextH; if (def <= isoToday()) def = nextH;
   sheet(`<h3>타임캡슐 편지</h3><div class="field"><label>누가 누구에게</label><div class="seg2" id="lFrom"><button data-v="A" class="${me()==='A'?'on':''}">${esc(a)} → ${esc(b)}</button><button data-v="B" class="${me()==='B'?'on':''}">${esc(b)} → ${esc(a)}</button></div></div>
    <div class="field"><label>열리는 날</label><input id="lDate" type="date" value="${def}"></div>
    <div class="field"><label>편지</label><textarea id="lBody" class="ta" rows="7" maxlength="1500" placeholder="그날의 너에게…"></textarea></div>
@@ -974,7 +979,7 @@ async function letterRead(id){
 /* ================= SYNC (두 폰 실시간 연동) ================= */
 // 모든 내용은 우리 암호로 암호화해서 올라가요. 저장소(Firebase)에는 읽을 수 없는 문자열만 남아요.
 const FB = 'https://lovechan-a737f-default-rtdb.asia-southeast1.firebasedatabase.app';
-const SYNC_KEYS = new Set(['scores','puzBest','wishes','wishDel','letters','cardLog','stars','bk','aw','awI','quiz','done','prep','myCards','bdays','names','cards2','balScore','loveA']);
+const SYNC_KEYS = new Set(['quizSet','scores','puzBest','wishes','wishDel','letters','cardLog','stars','bk','aw','awI','quiz','done','prep','myCards','bdays','names','cards2','balScore','loveA']);
 const syncable = k => SYNC_KEYS.has(k) || k.startsWith('ev:') || k.startsWith('rl:');
 const fbKey = k => k.replace(/[.#$\[\]\/]/g, '_');
 let ROOM = null, ES = null, syncOn = false; const pushT = {}; const pending = new Set();
@@ -1000,7 +1005,7 @@ async function applyRemote(fk, sealed){
   if (JSON.stringify(merged) !== JSON.stringify(o.v)) push(k);
   refreshFor(k);
 }
-const REFRESH = {scores:'rank', wishes:'wish', wishDel:'wish', letters:'letters', cardLog:'cards', stars:'cards', cards2:'cards', myCards:'cards', bk:'bucket', aw:'awards', awI:'awards', quiz:'quiz', done:'day', prep:'day', bdays:'events', names:'all'};
+const REFRESH = {quizSet:'quiz', scores:'rank', wishes:'wish', wishDel:'wish', letters:'letters', cardLog:'cards', stars:'cards', cards2:'cards', myCards:'cards', bk:'bucket', aw:'awards', awI:'awards', quiz:'quiz', done:'day', prep:'day', bdays:'events', names:'all'};
 const RENDER = {rank:() => renderRank(), wish:() => renderWish(), letters:() => renderLetters(), cards:() => renderCards(), bucket:() => renderBucket(), awards:() => renderAwards(), quiz:() => renderQuiz(), day:() => renderDay(), events:() => renderEvents(), all:() => { renderHome(); renderQuiz(); renderAwards(); renderBucket(); renderWish(); }};
 const PANE_OF = {cards:'#p-cards', bucket:'#p-bucket', awards:'#p-awards', quiz:'#p-quiz', letters:'#p-letters', wish:'#t-wish', day:'#t-day'};
 function refreshFor(k){ const r = REFRESH[k]; if (!r) return; const pane = PANE_OF[r] && $(PANE_OF[r]); const ae = document.activeElement;
