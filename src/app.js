@@ -196,11 +196,11 @@ function renderHub(){
       ${tile('awards','g3','1000일 어워즈', awI >= D.awards.length ? '결과 보기' : `${awI}/${D.awards.length} 부문`, awI/D.awards.length*100)}
       ${tile('bucket','g4','다음 1000일', bkS, null)}
     </div>
-    <h2 class="hub-h">우리 사진 게임</h2><div class="hub-row">
-      ${[['zoomGame','확대 사진'],['puzzleGame','사진 퍼즐'],['memoryGame','짝 맞추기'],['whenGame','언제였을까']].map(([g,t],i) => `<button class="hub-pg" data-g="${g}"><span class="pgc-im" data-pp="${i}"></span><b>${t}</b></button>`).join('')}
+    <h2 class="hub-h">우리 사진 대결 <small>각자 폰으로</small></h2><div class="hub-row">
+      ${[['zoomGame','확대 사진'],['puzzleGame','사진 퍼즐'],['whenGame','언제였을까'],['memoryGame','짝 맞추기 (한 폰)']].map(([g,t],i) => `<button class="hub-pg" data-g="${g}"><span class="pgc-im" data-pp="${i}"></span><b>${t}</b></button>`).join('')}
     </div>
-    <h2 class="hub-h">둘이 바로</h2><div class="hub-list">
-      ${[['finger','누가 할래?','손가락 올리면 한 명 당첨'],['roulette','돌림판','뭐 먹지 · 벌칙 · 데이트'],['balance','밸런스 게임','몰래 고르고 동시에 공개'],['tele','이심전심','같은 답 쓰면 성공'],['ten','10초 맞추기','숫자 없이 딱 10초']].map(([g,t,d]) => `<button class="hub-li" data-g="${g}"><span class="hl-ic ${g}"></span><span><b>${t}</b><em>${d}</em></span><i>›</i></button>`).join('')}
+    <h2 class="hub-h">미니게임</h2><div class="hub-list">
+      ${[['balance','밸런스 게임','각자 폰으로 몰래 고르고 동시에 공개'],['tele','이심전심','각자 폰으로 쓰고 같은 답이면 성공'],['ten','10초 맞추기','각자 폰으로 도전, 더 가까운 사람 승'],['finger','누가 할래?','한 화면에 둘이 손가락 올리기'],['roulette','돌림판','뭐 먹지 · 벌칙 · 데이트 · 포즈']].map(([g,t,d]) => `<button class="hub-li" data-g="${g}"><span class="hl-ic ${g}"></span><span><b>${t}</b><em>${d}</em></span><i>›</i></button>`).join('')}
     </div>
     <h2 class="hub-h">기록</h2><div class="hub-list">
       <button class="hub-li" data-s="rank"><span class="hl-ic rank"></span><span><b>랭킹</b><em>${esc(a)} ${wa}승 · ${esc(b)} ${wb}승</em></span><i>›</i></button>
@@ -210,7 +210,7 @@ function renderHub(){
   $$('#hub .motif').forEach(m => m.innerHTML = MOTIF[m.dataset.m] || '');
   $$('#hub .hub-p i').forEach(i => i.style.width = i.dataset.w + '%');
   const pp = shuffle(D.photos); $$('#hub .pgc-im').forEach((el,i) => bg(el, pp[i].id, 't'));
-  const G = {finger, roulette, balance, tele, ten, zoomGame, puzzleGame, memoryGame, whenGame};
+  const G = {finger, roulette, memoryGame, balance:() => startDuel('balance'), tele:() => startDuel('tele'), ten:() => startDuel('ten'), zoomGame:() => startDuel('zoom'), puzzleGame:() => startDuel('puzzle'), whenGame:() => startDuel('when')};
   $$('#hub [data-s]').forEach(x => x.onclick = () => { haptic(); openScreen(x.dataset.s); });
   $$('#hub [data-g]').forEach(x => x.onclick = () => { haptic(); G[x.dataset.g](); });
 }
@@ -315,7 +315,7 @@ function renderQuiz(){
       <div class="recap">${QZ().map((t,i) => `<div class="rc ${q.r[i]==='N'?'x':q.r[i]?'ok':''}"><small>Q${i+1} · ${esc(nm(quizWho(i)))}</small><p>${esc(t)}</p><b>${esc(q.ans[i] || '—')}</b></div>`).join('')}</div>
       <div class="navrow center"><button id="qReset">새 문제로 한 판 더</button></div>`;
     if (!tie) bindLoser(loser, '퀴즈 승자 소원 하나');
-    $('#qReset').onclick = () => { newQuizSet(); st.set('quiz', {i:0, r:{}, ans:{}}); renderQuiz(); };
+    $('#qReset').onclick = () => { newQuizSet(); st.set('quiz', {i:0, r:{}, ans:{}, gen: Date.now()}); renderQuiz(); };
     return;
   }
   const who = quizWho(q.i), asker = who === 'A' ? 'B' : 'A';
@@ -397,11 +397,12 @@ function renderCards(){
     setTimeout(() => { const s = $('.play-stat'); if (s) s.innerHTML = `<span><b>${c.n}</b>장 나눴어요</span><span><b>${c.m}</b>개 미션</span><span>패스 <b>${c.pass}</b></span>`; }, 400);
   };
   top.onclick = () => { if (!top.classList.contains('flip')) draw(); };
+  window.__cardDraw = () => { const L = st.get('cardLog', {})[c.cur && c.cur.q] || {}; if (c.cur && L.A && L.B && !c.mission) draw(); };
   let x0 = null; top.addEventListener('touchstart', e => x0 = e.touches[0].clientX, {passive:true}); top.addEventListener('touchend', e => { if (x0 != null && Math.abs(e.changedTouches[0].clientX - x0) > 50 && top.classList.contains('flip')) draw(); x0 = null; });
   $$('#dCats button').forEach(x => x.onclick = () => { c.cat = x.dataset.c; c.mission = null; c.cur = null; save(); renderCards(); });
   $$('#ansRow form').forEach(f => f.onsubmit = e => { e.preventDefault(); if (!c.cur) return; const v = f.querySelector('input').value.trim(); const L = st.get('cardLog', {}); const k = c.cur.q; L[k] = L[k] || {}; L[k][f.dataset.k] = v; L[k].t = Date.now(); st.set('cardLog', L); f.classList.toggle('saved', !!v);
     const fs2 = $$('#ansRow form'), idx = fs2.indexOf(f), nxt = fs2[idx+1]; const both = L[k].A && L[k].B;
-    if (both) { f.querySelector('input').blur(); setTimeout(() => draw(), 350); } else if (nxt && !nxt.querySelector('input').value) nxt.querySelector('input').focus(); else { f.querySelector('input').blur(); toast('상대 대답을 기다려요'); } });
+    if (both) { f.querySelector('input').blur(); const otherOn = Date.now() - (lastSeen[other(me())]||0) < 70000; if (me() === 'A' || !otherOn) setTimeout(() => draw(), 350); } else if (nxt && !nxt.querySelector('input').value) nxt.querySelector('input').focus(); else { f.querySelector('input').blur(); toast('상대 대답을 기다려요'); } });
   $$('#ansRow .star').forEach(s => s.onclick = () => { if (!c.cur) return; const k = s.dataset.star, inp = s.parentElement.querySelector('input'), v = inp.value.trim(); if (!v) return toast('대답을 먼저 써요'); let S = st.get('stars', []); const ex = S.findIndex(x => x.q === c.cur.q && x.k === k); if (ex >= 0) { S.splice(ex,1); s.classList.remove('on'); } else { S.push({q:c.cur.q, k, a:v, t:Date.now()}); s.classList.add('on'); toast('명대사로 저장했어요'); } st.set('stars', S); });
   $('#misDone').onclick = () => { c.m++; c.mission = null; save(); burst(); draw(false); };
   $('#misSkip').onclick = () => { c.mission = null; save(); draw(false); };
@@ -419,6 +420,7 @@ function renderCards(){
 
 /* ================= AWARDS (fast flow) ================= */
 const norm = s => (s||'').replace(/\s+/g,'').toLowerCase();
+const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 function renderAwards(){
   const [a,b] = names(), box = $('#p-awards'), s = st.get('aw', {}), N = D.awards.length;
   let i = st.get('awI', 0);
@@ -428,21 +430,21 @@ function renderAwards(){
     box.innerHTML = `<div class="flow-card result"><div class="trophy">🥂</div><h3>1000일 어워즈</h3><p>${N}개 부문 중 ${same}개 같은 답</p></div>
       <div class="recap">${D.awards.map((w,k) => { const r = s[k] || {}; const m = norm(r.A) === norm(r.B) && r.A; return `<div class="rc aw-rc ${m?'ok':''}"><small>${esc(w.t)}</small><div class="two-ans"><span><em>${esc(a)}</em>${esc(r.A||'—')}</span><span><em>${esc(b)}</em>${esc(r.B||'—')}</span></div></div>`; }).join('')}</div>
       <div class="navrow center"><button id="awReset">처음부터 다시</button></div>`;
-    $('#awReset').onclick = () => { st.del('aw'); st.set('awI', 0); renderAwards(); };
+    $('#awReset').onclick = () => { st.set('aw', {gen: Date.now()}); st.set('awI', 0); renderAwards(); };
     return;
   }
   const w = D.awards[i], r = s[i] = s[i] || {};
   const mine = me(), oth = other(mine);
   const stage = !r[mine] ? mine : !r[oth] ? (window.awProxy ? oth : 'W') : 'R';
   if (stage === 'W') {
-    box.innerHTML = `<div class="aw-steps">${D.awards.map((_,k) => `<i class="${k===i?'on':k<i?'ok':''}"></i>`).join('')}</div><div class="flow-card pass"><span class="medal big">${['I','II','III','IV','V','VI'][i]}</span><p>${esc(w.t)}</p><h3>${esc(nm(oth))}${josa(nm(oth),'이','가')} 쓰는 중…</h3><div class="typing"><i></i><i></i><i></i></div><button class="link-btn" id="awProxy">옆에 있으면 여기서 대신 쓰기</button></div>`;
+    box.innerHTML = `<div class="aw-steps">${D.awards.map((_,k) => `<i class="${k===i?'on':k<i?'ok':''}"></i>`).join('')}</div><div class="flow-card pass"><span class="medal big">${ROMAN[i]}</span><p>${esc(w.t)}</p><h3>${esc(nm(oth))}${josa(nm(oth),'이','가')} 쓰는 중…</h3><div class="typing"><i></i><i></i><i></i></div><button class="link-btn" id="awProxy">옆에 있으면 여기서 대신 쓰기</button></div>`;
     $('#awProxy').onclick = () => { window.awProxy = true; renderAwards(); };
     return;
   }
   const head = `<div class="aw-steps">${D.awards.map((_,k) => `<i class="${k===i?'on':k<i?'ok':''}"></i>`).join('')}</div>`;
   if (stage === 'R') {
     const same = norm(r.A) === norm(r.B);
-    box.innerHTML = head + `<div class="flow-card aw-card reveal-in"><span class="medal big">${['I','II','III','IV','V','VI'][i]}</span><h3>${esc(w.t)}</h3><p class="sub">${esc(w.d)}</p>
+    box.innerHTML = head + `<div class="flow-card aw-card reveal-in"><span class="medal big">${ROMAN[i]}</span><h3>${esc(w.t)}</h3><p class="sub">${esc(w.d)}</p>
       <div class="reveal2"><div class="rv-l"><small>${esc(a)}</small><b>${esc(r.A)}</b></div><div class="rv-r"><small>${esc(b)}</small><b>${esc(r.B)}</b></div></div>
       <p class="res">${same ? '같은 답, 건배!' : '다른 답 · 왜 그건지 얘기해요'}</p><button class="pill" id="awNext">${i === N-1 ? '결과 보기' : '다음 부문 →'}</button></div>`;
     if (same) burst();
@@ -450,7 +452,7 @@ function renderAwards(){
     return;
   }
   const otherK = stage === 'A' ? 'B' : 'A';
-  box.innerHTML = head + `<div class="flow-card aw-card"><span class="medal big">${['I','II','III','IV','V','VI'][i]}</span><h3>${esc(w.t)}</h3><p class="sub">${esc(w.d)}</p>
+  box.innerHTML = head + `<div class="flow-card aw-card"><span class="medal big">${ROMAN[i]}</span><h3>${esc(w.t)}</h3><p class="sub">${esc(w.d)}</p>
     <p class="q-who"><b>${esc(nm(stage))}</b> 차례 · ${esc(nm(otherK))}${josa(nm(otherK),'은','는')} 보지 않기</p>
     <form class="quick" id="awF" autocomplete="off"><input id="awIn" maxlength="30" placeholder="${esc(nm(stage))}의 수상작" enterkeyhint="done"><button aria-label="입력"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form></div>
     <div class="navrow"><button id="awBack">${i ? '이전 부문' : ''}</button><button id="awSkipAll">결과로</button></div>`;
@@ -476,7 +478,7 @@ function renderBucket(){
   const [a,b] = names(), box = $('#p-bucket');
   const s = st.get('bk', {A:[], B:[], sA:false, sB:false, open:false, done:{}});
   ['A','B'].forEach(k => { s[k] = (s[k]||[]).filter(x => x && x.trim()); });
-  const nm = k => k === 'A' ? a : b, save = () => st.set('bk', s), MAX = 7;
+  const nm = k => k === 'A' ? a : b, save = () => st.set('bk', s), MAX = 7, stampMe = k => { s['m'+k] = Date.now(); };
   const env = k => `<div class="env sm pop"><div class="wax">${ic.heart}</div><div class="lbl"><b>${esc(nm(k))}의 봉투</b><span>${s[k].length}개 봉인됨</span></div></div>`;
 
   // 4) 완성된 우리 리스트
@@ -493,7 +495,7 @@ function renderBucket(){
     $('#bkPick').onclick = () => { const pool = s.items.filter(x => !x.done); if (!pool.length) return toast('다 이뤘어요!'); const btn = $('#bkPick'); let k = 0; const spin = setInterval(() => { btn.textContent = pool[k++ % pool.length].t; }, 80); setTimeout(() => { clearInterval(spin); const w = pool.sort((p,q) => (q.votes||0)-(p.votes||0) + (Math.random()-.5)*2)[0]; btn.textContent = `→ ${w.t}`; burst(); }, 1800); };
     $('#bkCopy').onclick = async () => { const t = `우리의 다음 1000일 (${fmt(new Date())})\n\n` + grp.map(g => `[${g.l}]\n` + g.xs.map(x => `${x.done?'✔':'·'} ${x.t}`).join('\n')).join('\n\n'); try { await navigator.clipboard.writeText(t); toast('복사했어요'); } catch(e) { prompt('복사해서 간직해요', t); } };
     $('#bkBack').onclick = () => { s.stage = 'vote'; save(); renderBucket(); };
-    $('#bkNew').onclick = () => { if (!confirm('지금 리스트를 지우고 새로 쓸까요?')) return; st.set('bk', {A:[], B:[], sA:false, sB:false, open:false, done:{}}); renderBucket(); };
+    $('#bkNew').onclick = () => { if (!confirm('지금 리스트를 지우고 새로 쓸까요?')) return; st.set('bk', {A:[], B:[], sA:false, sB:false, open:false, done:{}, gen: Date.now()}); renderBucket(); };
     return;
   }
   // 3) 언제 할지
@@ -512,9 +514,9 @@ function renderBucket(){
   // 2) 둘이 하트로 고르기
   if (s.stage === 'vote') {
     box.innerHTML = `<div class="flow-card"><p class="q-who">합친 리스트 ${s.items.length}개 · 하고 싶은 것에 각자 하트</p><h3>제일 먼저 하고 싶은 건?</h3>
-      <ul class="vote-list">${s.items.map((x,i) => `<li><span>${esc(x.t)}${x.both?'<em class="both">둘 다 씀</em>':''}<small>${x.from==='AB'?'':esc(nm(x.from))}</small></span><button data-v="A" data-i="${i}" class="${x.vA?'on':''}">${esc(a.slice(0,2))}♥</button><button data-v="B" data-i="${i}" class="${x.vB?'on':''}">${esc(b.slice(0,2))}♥</button></li>`).join('')}</ul>
+      <ul class="vote-list">${s.items.map((x,i) => `<li><span>${esc(x.t)}${x.both?'<em class="both">둘 다 씀</em>':''}<small>${x.from==='AB'?'':esc(nm(x.from))}</small></span><button data-v="A" data-i="${i}" class="${x.vA?'on':''} ${me()!=='A'?'ro':''}">${esc(a.slice(0,2))}♥</button><button data-v="B" data-i="${i}" class="${x.vB?'on':''} ${me()!=='B'?'ro':''}">${esc(b.slice(0,2))}♥</button></li>`).join('')}</ul>
       <button class="pill wide" id="vNext">언제 할지 정하기 →</button></div>`;
-    $$('.vote-list button').forEach(btn => btn.onclick = () => { const x = s.items[btn.dataset.i], k = 'v' + btn.dataset.v; x[k] = !x[k]; x.votes = (x.vA?1:0) + (x.vB?1:0) + (x.both?1:0); save(); btn.classList.toggle('on', x[k]); if (x.vA && x.vB) toast('둘 다 하트!'); });
+    $$('.vote-list button').forEach(btn => btn.onclick = () => { if (btn.dataset.v !== me()) return toast('내 하트만 누를 수 있어요'); const x = s.items[btn.dataset.i], k = 'v' + btn.dataset.v; x[k] = !x[k]; s['mv'+btn.dataset.v] = Date.now(); x.votes = (x.vA?1:0) + (x.vB?1:0) + (x.both?1:0); save(); btn.classList.toggle('on', x[k]); if (x.vA && x.vB) toast('둘 다 하트!'); });
     $('#vNext').onclick = () => { s.items.sort((p,q) => (q.votes||0) - (p.votes||0)); s.items.forEach(x => x.when = x.when || ''); s.stage = 'when'; save(); renderBucket(); };
     return;
   }
@@ -558,12 +560,12 @@ function renderBucket(){
        <div class="ideas">${IDEA_CATS[icat].filter(x => !list.includes(x)).map(x => `<button data-add="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div></div>` : ''}
      <button class="seal-btn" id="bkSeal" ${list.length ? '' : 'disabled'}>봉투에 넣고 봉인 (${list.length}개)</button></div>`;
   const inp = $('#bkIn'); focusLater(inp);
-  const add = v => { if (!v || list.length >= MAX) return; list.push(v); save(); renderBucket(); };
+  const add = v => { if (!v || list.length >= MAX) return; list.push(v); stampMe(cur); save(); renderBucket(); };
   const f = $('#bkF'); if (f) f.onsubmit = e => { e.preventDefault(); add(inp.value.trim()); };
   $$('#p-bucket [data-add]').forEach(x => x.onclick = () => add(x.dataset.add));
   $$('#p-bucket [data-ic]').forEach(x => x.onclick = () => { if (x.dataset.ic === '?') { const all = Object.values(IDEA_CATS).flat().filter(y => !list.includes(y)); inp.value = all[Math.floor(Math.random()*all.length)]; inp.focus(); return; } s.icat = x.dataset.ic; save(); renderBucket(); });
-  $$('#p-bucket [data-rm]').forEach(x => x.onclick = () => { list.splice(+x.dataset.rm, 1); save(); renderBucket(); });
-  $('#bkSeal').onclick = () => { if (!list.length) return; s['s'+cur] = true; window.bkProxy = false; save(); const c = $('.bk-card'); c.classList.add('seal-out'); setTimeout(renderBucket, 420); toast(`${nm(cur)}의 봉투를 봉인했어요`); };
+  $$('#p-bucket [data-rm]').forEach(x => x.onclick = () => { list.splice(+x.dataset.rm, 1); stampMe(cur); save(); renderBucket(); });
+  $('#bkSeal').onclick = () => { if (!list.length) return; s['s'+cur] = true; stampMe(cur); window.bkProxy = false; save(); const c = $('.bk-card'); c.classList.add('seal-out'); setTimeout(renderBucket, 420); toast(`${nm(cur)}의 봉투를 봉인했어요`); };
 }
 
 /* ================= WISH COUPONS ================= */
@@ -898,6 +900,113 @@ function renderRank(){
   $('#rkReset').onclick = () => { if (confirm('랭킹 기록을 모두 지울까요? 두 폰 모두에서 지워져요')) { st.set('scores', {log:[], best:{}}); renderRank(); } };
 }
 
+
+/* ================= DUEL: 각자 폰으로 하는 대결 ================= */
+const DUEL_G = {balance:{t:'밸런스 게임', n:5}, tele:{t:'이심전심', n:5}, zoom:{t:'확대 사진 맞히기', n:5}, when:{t:'언제였을까?', n:5}, puzzle:{t:'사진 퍼즐', n:1}, ten:{t:'10초 맞추기', n:1}};
+const rngOf = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+const sshuffle = (arr, rnd) => { const a = arr.slice(); for (let i = a.length-1; i > 0; i--) { const j = Math.floor(rnd()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+const duel = () => st.get('duel', null);
+const dstate = k => { const d = duel(), x = st.get('duel'+k, null); return d && x && x.id === d.id ? x : null; };
+let duelOpen = false, duelTimer = null, duelRoundT0 = 0;
+function startDuel(g){
+  const d = {id: uid(), g, seed: Math.floor(Math.random()*1e9), by: me(), at: Date.now()};
+  st.set('duel', d); st.set('duel'+me(), {id: d.id, r: [], done: false}); openDuel();
+}
+function joinDuel(){ const d = duel(); if (!d) return; if (!dstate(me())) st.set('duel'+me(), {id: d.id, r: [], done: false}); hideInvite(); openDuel(); }
+function duelPlan(d){
+  const rnd = rngOf(d.seed), n = DUEL_G[d.g].n;
+  if (d.g === 'balance') return sshuffle(BAL, rnd).slice(0, n);
+  if (d.g === 'tele') return sshuffle(TELE, rnd).slice(0, n);
+  if (d.g === 'zoom') return [...Array(n)].map(() => { const pool = sshuffle(D.photos, rnd); return {ans: pool[0].id, opts: sshuffle(pool.slice(0,4).map(p => p.id), rnd), fx: 15 + rnd()*70, fy: 15 + rnd()*70}; });
+  if (d.g === 'when') { const months = [...new Set(D.photos.map(p => p.date.slice(0,7)))]; return [...Array(n)].map(() => { const p = sshuffle(D.photos, rnd)[0], right = p.date.slice(0,7); const near = months.filter(m => m !== right).sort((x,y) => Math.abs(new Date(x) - new Date(right)) - Math.abs(new Date(y) - new Date(right))); return {id: p.id, right, opts: sshuffle([right, ...sshuffle(near.slice(0,6), rnd).slice(0,3)], rnd)}; }); }
+  if (d.g === 'puzzle') { const pic = sshuffle(D.photos.filter(p => p.h >= p.w), rnd)[0] || D.photos[0]; let order = sshuffle([...Array(9).keys()], rnd); if (order.every((v,i) => v === i)) order.reverse(); return [{pic: pic.id, order}]; }
+  return [{}];
+}
+function saveMine(fn){ const k = me(), x = dstate(k) || {id: duel().id, r: [], done: false}; fn(x); st.set('duel'+k, x); }
+function duelHead(d){ const [a,b] = names(), n = DUEL_G[d.g].n; const pr = k => { const x = dstate(k); return !x ? '참여 전' : x.done ? '완료' : `${x.r.filter(v => v != null).length}/${n}`; };
+  return `<div class="duel-head"><b>${DUEL_G[d.g].t}</b><div class="dh-row"><span class="${me()==='A'?'me':''}">${esc(a)} · ${pr('A')}</span><span class="${me()==='B'?'me':''}">${esc(b)} · ${pr('B')}</span></div></div>`; }
+function openDuel(){
+  const d = duel(); if (!d) return;
+  overlay(`<div class="pg" id="pg" data-g="duel-${d.id}"></div>`); duelOpen = true;
+  const o = $('#gameOv'); const obs = new MutationObserver(() => { if (o.classList.contains('hidden')) { duelOpen = false; clearInterval(duelTimer); obs.disconnect(); } }); obs.observe(o, {attributes: true, attributeFilter: ['class']});
+  renderDuel();
+}
+function renderDuel(){
+  const d = duel(), box = $('#pg'); if (!d || !box || box.dataset.g !== 'duel-'+d.id) return;
+  clearInterval(duelTimer);
+  const [a,b] = names(), nm = k => k === 'A' ? a : b, mine = dstate(me()) || {r: []}, oth = dstate(other(me())), plan = duelPlan(d), n = plan.length;
+  const i = mine.r.findIndex(v => v == null) >= 0 ? mine.r.findIndex(v => v == null) : mine.r.length;
+  if (!mine.done && i < n) return duelRound(d, plan, i, box);
+  // 내 차례 끝 → 결과/대기
+  const both = oth && oth.done, A = dstate('A'), B = dstate('B');
+  if (!both) { box.innerHTML = duelHead(d) + `<div class="flow-card pass"><p>내 기록은 저장했어요</p><h3>${esc(nm(other(me())))}${josa(nm(other(me())),'을','를')} 기다리는 중…</h3><div class="typing"><i></i><i></i><i></i></div><p class="hint">상대 폰에 대결 알림이 떠요</p></div>${duelTable(d, plan, A, B, false)}`; return; }
+  const score = x => d.g === 'puzzle' || d.g === 'ten' ? +(x.r[0]||0) : x.r.reduce((s,v) => s + (+v||0), 0);
+  let res = '';
+  if (d.g === 'balance' || d.g === 'tele') { const m = plan.filter((_,k) => d.g === 'balance' ? A.r[k] === B.r[k] : norm(A.r[k]) === norm(B.r[k])).length; res = `<div class="trophy">${m >= Math.ceil(n/2) ? '💞' : '🙃'}</div><h3 class="tl-q">${n}개 중 ${m}개 통했어요</h3>`; if (m === n) burst(); }
+  else { const sa = score(A), sb = score(B), lower = d.g === 'puzzle' || d.g === 'ten'; const win = sa === sb ? null : ((lower ? sa < sb : sa > sb) ? 'A' : 'B');
+    const unit = d.g === 'puzzle' ? '초' : d.g === 'ten' ? '초 차이' : '점';
+    res = `<div class="trophy">${win ? '🏆' : '🤝'}</div><h3 class="tl-q">${win ? `${esc(nm(win))} 승리!` : '무승부!'}</h3><div class="bal-r"><div><small>${esc(a)}</small><b>${lower ? sa.toFixed(2) : sa}${unit}</b></div><div><small>${esc(b)}</small><b>${lower ? sb.toFixed(2) : sb}${unit}</b></div></div>${win ? loserWish(nm(win === 'A' ? 'B' : 'A')) : ''}`;
+    const my = dstate(me()), ot = dstate(other(me()));
+    if (!st.get('duelRec', {})[d.id] && (my.doneAt||0) >= (ot.doneAt||0)) { const rc = st.get('duelRec', {}); rc[d.id] = 1; rawSet('duelRec', rc); recordGame(d.g, sa, sb); }
+    if (win) { setTimeout(() => bindLoser(win === 'A' ? 'B' : 'A', `${DUEL_G[d.g].t} 승자 소원 하나`), 0); if (win === me()) burst(); } }
+  box.innerHTML = duelHead(d) + `<div class="bal pg-end">${res}</div>${duelTable(d, plan, A, B, true)}<button class="pill soft" id="duelAgain">한 판 더</button>`;
+  $('#duelAgain').onclick = () => startDuel(d.g);
+}
+function duelTable(d, plan, A, B, open){
+  if (d.g === 'puzzle' || d.g === 'ten' || !A && !B) return '';
+  const [a,b] = names();
+  const cell = (x, k) => { const v = x && x.r[k]; if (v == null) return '<i class="q">?</i>'; if (!open) return x === dstate(me()) ? fmtAns(d, plan[k], v) : '<i class="q">✓</i>'; return fmtAns(d, plan[k], v); };
+  return `<div class="duel-tbl"><div class="dt-h"><span></span><b>${esc(a)}</b><b>${esc(b)}</b></div>${plan.map((p,k) => { const m = open && A && B && A.r[k] != null && B.r[k] != null && (d.g === 'tele' ? norm(A.r[k]) === norm(B.r[k]) : A.r[k] === B.r[k]); return `<div class="dt-r ${m ? 'm' : ''}"><span>${esc(d.g === 'balance' || d.g === 'tele' ? (typeof p === 'string' ? p : '') : `${k+1}라운드`)}</span><em>${cell(A,k)}</em><em>${cell(B,k)}</em></div>`; }).join('')}</div>`;
+}
+function fmtAns(d, p, v){ if (d.g === 'balance') return esc(p.split(' vs ')[v]); if (d.g === 'tele') return esc(v); return `${v}점`; }
+function finishMine(){ saveMine(x => { x.done = true; x.doneAt = Date.now(); }); }
+function duelRound(d, plan, i, box){
+  const p = plan[i], n = plan.length;
+  const answer = v => { saveMine(x => { x.r[i] = v; if (x.r.filter(y => y != null).length >= n) { x.done = true; x.doneAt = Date.now(); } }); setTimeout(renderDuel, d.g === 'zoom' || d.g === 'when' ? 1300 : 250); };
+  if (d.g === 'balance') { const [l,r] = p.split(' vs ');
+    box.innerHTML = duelHead(d) + `<p class="bal-k">${i+1}/${n} · 몰래 골라요</p><div class="bal-q"><button data-v="0">${esc(l)}</button><span>vs</span><button data-v="1">${esc(r)}</button></div><p class="hint">둘 다 고르면 결과가 공개돼요</p>`;
+    $$('#pg .bal-q [data-v]').forEach(x => x.onclick = () => { haptic(); x.classList.add('picked'); answer(+x.dataset.v); }); return; }
+  if (d.g === 'tele') {
+    box.innerHTML = duelHead(d) + `<p class="bal-k">${i+1}/${n} · 같은 답을 노려요</p><h3 class="tl-q">${esc(p)}</h3><form class="quick" id="tlF" autocomplete="off"><input id="tlIn" maxlength="20" placeholder="한 단어로" enterkeyhint="done"><button aria-label="입력"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>`;
+    focusLater($('#tlIn')); $('#tlF').onsubmit = e => { e.preventDefault(); const v = $('#tlIn').value.trim(); if (!v) return; $('#tlIn').blur(); answer(v); }; return; }
+  if (d.g === 'zoom') { const zooms = [1100, 700, 420, 240, 130]; let z = 0;
+    box.innerHTML = duelHead(d) + `<p class="bal-k">${i+1}/${n}</p><div class="zoom-view"><div class="zv" id="zv"></div><div class="zv-pts" id="zvPts">5점</div><div class="zv-bar"><i id="zvBar"></i></div></div><p class="pg-hint">어떤 사진의 일부일까? 빨리 맞힐수록 높은 점수</p><div class="zoom-opts">${p.opts.map(id => `<button data-id="${id}"><span class="im" data-p="${id}"></span></button>`).join('')}</div>`;
+    const zv = $('#zv'); photo(p.ans, 'f').then(u => { zv.style.backgroundImage = `url(${u})`; });
+    const setZ = () => { zv.style.backgroundSize = zooms[z] + '%'; zv.style.backgroundPosition = `${p.fx}% ${p.fy}%`; $('#zvPts').textContent = `${5-z}점`; $('#zvBar').style.width = ((5-z)/5*100) + '%'; };
+    setZ(); duelTimer = setInterval(() => { if (!$('#zv')) return clearInterval(duelTimer); if (z < zooms.length-1) { z++; setZ(); } }, 2600);
+    $$('#pg .zoom-opts .im').forEach(el => bg(el, el.dataset.p, 't'));
+    $$('#pg .zoom-opts button').forEach(btn => btn.onclick = () => { if (box.dataset.lock) return; box.dataset.lock = 1; clearInterval(duelTimer); const ok = btn.dataset.id === p.ans, pts = ok ? 5 - z : 0;
+      zv.style.backgroundSize = '100%'; zv.style.backgroundPosition = 'center'; $$('#pg .zoom-opts button').forEach(x => x.classList.add(x.dataset.id === p.ans ? 'right' : (x === btn ? 'wrong' : 'dim')));
+      $('#zvPts').textContent = ok ? `+${pts}점!` : '땡!'; $('#zvPts').classList.add(ok ? 'ok' : 'x'); if (ok) burst(); delete box.dataset.lock; answer(pts); }); return; }
+  if (d.g === 'when') {
+    box.innerHTML = duelHead(d) + `<p class="bal-k">${i+1}/${n}</p><div class="when-photo" id="wp"></div><p class="pg-hint">이 사진, 언제였을까?</p><div class="when-opts">${p.opts.map(o => `<button data-m="${o}">${ym(o+'-01')}</button>`).join('')}</div>`;
+    photo(p.id, 'f').then(u => { const w = $('#wp'); if (w) w.style.backgroundImage = `url(${u})`; });
+    $$('#pg .when-opts button').forEach(btn => btn.onclick = () => { if (box.dataset.lock) return; box.dataset.lock = 1; const ok = btn.dataset.m === p.right; if (ok) burst();
+      $$('#pg .when-opts button').forEach(x => x.classList.add(x.dataset.m === p.right ? 'right' : (x === btn ? 'wrong' : 'dim')));
+      const ph = D.photos.find(x => x.id === p.id); $('#wp').insertAdjacentHTML('beforeend', `<span class="wp-tag">${pdate(ph.date)} · D+${photoDay(ph).toLocaleString()}</span>`); delete box.dataset.lock; answer(ok ? 2 : 0); }); return; }
+  if (d.g === 'puzzle') { const order = p.order.slice(); let sel = null, moves = 0; const t0 = performance.now();
+    box.innerHTML = duelHead(d) + `<p class="bal-k">두 조각을 눌러 자리 바꾸기 · 같은 퍼즐로 기록 대결</p><div class="pz-time"><b id="pzT">0.0</b>초 · <span id="pzM">0</span>번</div><div class="puzzle" id="pz">${order.map((_,k) => `<button data-i="${k}"></button>`).join('')}</div>`;
+    const paint = () => $$('#pz button').forEach((el,k) => { const v = order[k], x = v % 3, y = Math.floor(v / 3); el.style.backgroundSize = '300% 300%'; el.style.backgroundPosition = `${x*50}% ${y*50}%`; el.classList.toggle('ok', v === k); });
+    photo(p.pic, 'f').then(u => { $$('#pz button').forEach(el => el.style.backgroundImage = `url(${u})`); paint(); });
+    duelTimer = setInterval(() => { const e = $('#pzT'); if (!e) return clearInterval(duelTimer); e.textContent = ((performance.now()-t0)/1000).toFixed(1); }, 100);
+    $$('#pz button').forEach(el => el.onclick = () => { const k = +el.dataset.i; if (sel == null) { sel = k; el.classList.add('sel'); return; } if (sel === k) { sel = null; el.classList.remove('sel'); return; }
+      [order[sel], order[k]] = [order[k], order[sel]]; moves++; $('#pzM').textContent = moves; $$('#pz button').forEach(x => x.classList.remove('sel')); sel = null; paint();
+      if (order.every((v,j) => v === j)) { clearInterval(duelTimer); const tm = (performance.now()-t0)/1000; $('#pz').classList.add('done'); burst(); setTimeout(() => answer(+tm.toFixed(2)), 700); } }); return; }
+  if (d.g === 'ten') { let t0 = 0, raf = 0, running = false;
+    box.innerHTML = duelHead(d) + `<p class="bal-k">숫자가 사라져도 정확히 10초</p><div class="ten-clock" id="tc">0.00</div><button class="ten-btn" id="tb">시작</button>`;
+    $('#tb').onclick = () => { if (!running) { running = true; t0 = performance.now(); $('#tb').textContent = '멈춰!'; $('#tb').classList.add('go'); const tick = () => { const s2 = (performance.now()-t0)/1000; const c = $('#tc'); if (!c) return; c.textContent = s2 < 3 ? s2.toFixed(2) : '?.??'; raf = requestAnimationFrame(tick); }; tick(); }
+      else { cancelAnimationFrame(raf); const s2 = (performance.now()-t0)/1000; $('#tc').textContent = s2.toFixed(2); $('#tb').disabled = true; answer(+Math.abs(s2 - 10).toFixed(2)); } }; return; }
+}
+// 초대 알림: 상대가 대결을 시작하면 내 폰 위에 뜸
+function showInvite(){ const d = duel(); if (!d || d.by === me() || dstate(me()) || Date.now() - d.at > 30*60*1000 || duelOpen) return hideInvite();
+  let el = $('#duelInvite'); if (!el) { el = document.createElement('div'); el.id = 'duelInvite'; el.className = 'duel-invite'; document.body.appendChild(el); }
+  const [a,b] = names(), by = d.by === 'A' ? a : b;
+  el.innerHTML = `<div><b>${esc(by)}${josa(by,'이','가')} ${DUEL_G[d.g].t} 대결 신청!</b><span>각자 폰으로 같이 해요</span></div><button class="pill rose" id="diJoin">참여</button><button class="di-x" id="diX" aria-label="닫기">×</button>`;
+  el.classList.add('on'); haptic(30); $('#diJoin').onclick = joinDuel; $('#diX').onclick = () => { el.classList.remove('on'); el.dataset.dismiss = d.id; };
+  if (el.dataset.dismiss === d.id) el.classList.remove('on'); }
+function hideInvite(){ const el = $('#duelInvite'); if (el) el.classList.remove('on'); }
+function onDuelUpdate(){ if (duelOpen) { const box = $('#pg'); const d = duel(); if (box && d && box.dataset.g !== 'duel-'+d.id && d.by !== me()) { showInvite(); return; } if (!box || !box.querySelector('.zoom-view,.puzzle,#tc,#tlIn,.bal-q,.when-opts') || dstate(me())?.done) renderDuel(); else { const h = box.querySelector('.duel-head'); if (h && d) h.outerHTML = duelHead(d); } } else showInvite(); }
+
 /* ================= EVENTS ================= */
 function bdays(){ return st.get('bdays', D.bdays || {A:'', B:''}); }
 function eventList(){
@@ -979,7 +1088,7 @@ async function letterRead(id){
 /* ================= SYNC (두 폰 실시간 연동) ================= */
 // 모든 내용은 우리 암호로 암호화해서 올라가요. 저장소(Firebase)에는 읽을 수 없는 문자열만 남아요.
 const FB = 'https://lovechan-a737f-default-rtdb.asia-southeast1.firebasedatabase.app';
-const SYNC_KEYS = new Set(['quizSet','scores','puzBest','wishes','wishDel','letters','cardLog','stars','bk','aw','awI','quiz','done','prep','myCards','bdays','names','cards2','balScore','loveA']);
+const SYNC_KEYS = new Set(['duel','duelA','duelB','quizSet','scores','puzBest','wishes','wishDel','letters','cardLog','stars','bk','aw','awI','quiz','done','prep','myCards','bdays','names','cards2','balScore','loveA']);
 const syncable = k => SYNC_KEYS.has(k) || k.startsWith('ev:') || k.startsWith('rl:');
 const fbKey = k => k.replace(/[.#$\[\]\/]/g, '_');
 let ROOM = null, ES = null, syncOn = false; const pushT = {}; const pending = new Set();
@@ -987,26 +1096,38 @@ const tKey = k => '_t:' + k;
 const rawSet = st.set.bind(st);
 st.set = (k, v) => { rawSet(k, v); if (syncOn && syncable(k)) { const t = Date.now(); rawSet(tKey(k), t); clearTimeout(pushT[k]); pushT[k] = setTimeout(() => push(k), 250); } };
 async function push(k){ try { const t = st.get(tKey(k), Date.now()); const body = await sealText({k, v: st.get(k), t, by: me()}); await fetch(`${FB}/od/${ROOM}/kv/${encodeURIComponent(fbKey(k))}.json`, {method:'PUT', body: JSON.stringify(body)}); } catch(e) {} }
-function mergeVal(k, local, remote){
+function mergeVal(k, local, remote, lt = 0, rt = 0){
+  const L = local || {}, R = remote || {};
+  if (k === 'aw' || k === 'quiz' || k === 'bk') { if ((R.gen||0) !== (L.gen||0)) return (R.gen||0) > (L.gen||0) ? remote : local; }
+  if (k === 'aw') { const o = {gen: R.gen || L.gen}; new Set([...Object.keys(L), ...Object.keys(R)].filter(x => x !== 'gen')).forEach(i => { const l = L[i] || {}, r = R[i] || {}; o[i] = {}; ['A','B'].forEach(p => { const v = r[p] || l[p]; if (v) o[i][p] = v; }); }); return o; }
+  if (k === 'quiz') { const base = rt >= lt ? {...R} : {...L}; base.ans = {...(L.ans||{}), ...(R.ans||{})}; base.r = {...(L.r||{}), ...(R.r||{})}; base.i = Math.max(L.i||0, R.i||0); if (L.rec || R.rec) base.rec = 1; return base; }
+  if (k === 'bk') { const base = JSON.parse(JSON.stringify(rt >= lt ? R : L));
+    ['A','B'].forEach(p => { const src = (R['m'+p]||0) >= (L['m'+p]||0) ? R : L; base[p] = src[p] || []; base['s'+p] = !!src['s'+p]; base['m'+p] = src['m'+p] || 0;
+      const vs = (R['mv'+p]||0) >= (L['mv'+p]||0) ? R : L; if (base.items && vs.items && vs.items.length === base.items.length) { base.items.forEach((x,i) => { x['v'+p] = !!vs.items[i]['v'+p]; x.votes = (x.vA?1:0) + (x.vB?1:0) + (x.both?1:0); }); base['mv'+p] = vs['mv'+p] || 0; } });
+    if (L.open || R.open) { base.open = true; base.rev = Math.max(L.rev||0, R.rev||0); }
+    return base; }
   if (k === 'wishes' || k === 'letters') { const m = new Map(); [...(local||[]), ...(remote||[])].forEach(x => { const c = m.get(x.id); if (!c || (x.mod||0) > (c.mod||0)) m.set(x.id, x); }); const dels = new Set(st.get('wishDel', [])); return [...m.values()].filter(x => !dels.has(x.id)).sort((a,b) => (a.created||0) - (b.created||0)); }
   if (k === 'wishDel' || k === 'myCards') return [...new Set([...(local||[]), ...(remote||[])])];
   if (k === 'cardLog') { const o = {...(local||{})}; Object.entries(remote||{}).forEach(([q,r]) => { const l = o[q] || {}; o[q] = (r.t||0) >= (l.t||0) ? {...l, ...r} : {...r, ...l}; }); return o; }
   if (k === 'stars') { const m = new Map(); [...(local||[]), ...(remote||[])].forEach(x => m.set(x.q + '|' + x.k, x)); return [...m.values()]; }
   return remote;
 }
+const sstr = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => (o[kk] = x[kk], o), {}) : x);
 async function applyRemote(fk, sealed){
   if (typeof sealed !== 'string') return;
   let o; try { o = await openText(sealed); } catch(e) { return; }
-  const k = o.k, lt = st.get(tKey(k), 0);
-  if (o.t === lt) return;
-  if (o.t < lt && !['wishes','letters','cardLog','stars','wishDel','myCards'].includes(k)) { push(k); return; }
-  const merged = mergeVal(k, st.get(k), o.v);
-  rawSet(k, merged); rawSet(tKey(k), Math.max(o.t, lt));
-  if (JSON.stringify(merged) !== JSON.stringify(o.v)) push(k);
+  const k = o.k, lt = st.get(tKey(k), 0), MERGE = ['wishes','letters','cardLog','stars','wishDel','myCards','aw','quiz','bk'];
+  const cur = st.get(k);
+  if (sstr(cur) === sstr(o.v)) { if (o.t > lt) rawSet(tKey(k), o.t); return; }
+  if (!MERGE.includes(k)) { if (o.t > lt) { rawSet(k, o.v); rawSet(tKey(k), o.t); refreshFor(k); } else if (o.t < lt) push(k); return; }
+  const merged = mergeVal(k, cur, o.v, lt, o.t);
+  rawSet(k, merged);
+  if (sstr(merged) !== sstr(o.v)) { rawSet(tKey(k), Math.max(Date.now(), o.t + 1, lt + 1)); push(k); } else rawSet(tKey(k), Math.max(o.t, lt));
   refreshFor(k);
+  if (k === 'cardLog' && curScreen === 'cards') { const otherOn = Date.now() - (lastSeen[other(me())]||0) < 70000; if (me() === 'A' || !otherOn) setTimeout(() => window.__cardDraw && window.__cardDraw(), 400); }
 }
-const REFRESH = {quizSet:'quiz', scores:'rank', wishes:'wish', wishDel:'wish', letters:'letters', cardLog:'cards', stars:'cards', cards2:'cards', myCards:'cards', bk:'bucket', aw:'awards', awI:'awards', quiz:'quiz', done:'day', prep:'day', bdays:'events', names:'all'};
-const RENDER = {rank:() => renderRank(), wish:() => renderWish(), letters:() => renderLetters(), cards:() => renderCards(), bucket:() => renderBucket(), awards:() => renderAwards(), quiz:() => renderQuiz(), day:() => renderDay(), events:() => renderEvents(), all:() => { renderHome(); renderQuiz(); renderAwards(); renderBucket(); renderWish(); }};
+const REFRESH = {duel:'duel', duelA:'duel', duelB:'duel', quizSet:'quiz', scores:'rank', wishes:'wish', wishDel:'wish', letters:'letters', cardLog:'cards', stars:'cards', cards2:'cards', myCards:'cards', bk:'bucket', aw:'awards', awI:'awards', quiz:'quiz', done:'day', prep:'day', bdays:'events', names:'all'};
+const RENDER = {duel:() => onDuelUpdate(), rank:() => renderRank(), wish:() => renderWish(), letters:() => renderLetters(), cards:() => renderCards(), bucket:() => renderBucket(), awards:() => renderAwards(), quiz:() => renderQuiz(), day:() => renderDay(), events:() => renderEvents(), all:() => { renderHome(); renderQuiz(); renderAwards(); renderBucket(); renderWish(); }};
 const PANE_OF = {cards:'#p-cards', bucket:'#p-bucket', awards:'#p-awards', quiz:'#p-quiz', letters:'#p-letters', wish:'#t-wish', day:'#t-day'};
 function refreshFor(k){ const r = REFRESH[k]; if (!r) return; const pane = PANE_OF[r] && $(PANE_OF[r]); const ae = document.activeElement;
   if (pane && ae && pane.contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName) && ae.value) { pending.add(r); return; }
